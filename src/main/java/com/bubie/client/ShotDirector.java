@@ -27,6 +27,10 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +49,8 @@ public final class ShotDirector {
 
     private static final List<Step> steps = new ArrayList<>();
     private static int index = -1, timer;
+    /** The Bubie whose menu and editor the last shots show. */
+    private static BubieEntity shotBubie;
 
     private ShotDirector() {
     }
@@ -69,9 +75,35 @@ public final class ShotDirector {
         p.setDeltaMovement(0, 0, 0);
     }
 
+    /** The name of the screenshot to take at the end of this frame (the frame must already show what we want). */
+    private static String pendingShot;
+
     private static void shot(String name) {
+        pendingShot = name;
+    }
+
+    /** Grabs after the GUI/screen of the frame has been drawn, so the file matches the shot's name. */
+    private static void flushShot() {
+        if (!ON || pendingShot == null) return;
+        String name = pendingShot;
+        pendingShot = null;
         Minecraft mc = Minecraft.getInstance();
         Screenshot.grab(mc.gameDirectory, "bubie_" + name + ".png", mc.getMainRenderTarget(), c -> LOG.info("shot {}", name));
+    }
+
+    @SubscribeEvent
+    static void afterHud(RenderGuiEvent.Post event) {
+        if (Minecraft.getInstance().screen == null) flushShot();
+    }
+
+    @SubscribeEvent
+    static void afterScreen(ScreenEvent.Render.Post event) {
+        flushShot();
+    }
+
+    @SubscribeEvent
+    static void afterLevel(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER && Minecraft.getInstance().options.hideGui) flushShot();
     }
 
     private static BlockPos at(int x, int y, int z) {
@@ -122,11 +154,14 @@ public final class ShotDirector {
         // portrait: three Bubies by the camera
         BubieEntity a = spawn(p, -1, 0, 0);
         a.setMode(Mode.STAY);
+        a.setLook(new com.bubie.entity.Look(0, 0, 0, 0, 0, com.bubie.entity.Outfit.SANTA.ordinal()));
         BubieEntity b = spawn(p, 0, 0, 0);
+        shotBubie = b; // the one the menu shots use
         b.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_PICKAXE));
         b.setMode(Mode.STAY);
         b.setMode(Mode.FOLLOW);
         BubieEntity c = spawn(p, 1, 0, 0);
+        c.setLook(new com.bubie.entity.Look(7, 0, 0, 0, 0, com.bubie.entity.Outfit.ELF.ordinal()));
         c.showMood(Face.HAPPY, 100000);
 
         // lumberjack: a few oaks to the east
@@ -156,7 +191,8 @@ public final class ShotDirector {
         com.bubie.entity.Look[] looks = {
                 new com.bubie.entity.Look(1, 3, 2, 6, 1), new com.bubie.entity.Look(4, 10, 3, 7, 7),
                 new com.bubie.entity.Look(2, 4, 7, 2, 8), new com.bubie.entity.Look(0, 0, 0, 0, 0),
-                new com.bubie.entity.Look(7, 5, 6, 3, 4), new com.bubie.entity.Look(6, 7, 0, 1, 2),
+                new com.bubie.entity.Look(7, 5, 6, 3, 4, com.bubie.entity.Outfit.SANTA.ordinal()),
+                new com.bubie.entity.Look(4, 10, 3, 7, 7, com.bubie.entity.Outfit.ELF.ordinal()),
                 new com.bubie.entity.Look(3, 2, 4, 14, 5)};
         for (int i = 0; i < looks.length; i++) {
             BubieEntity d = spawn(p, -6 + i * 2, -20, 0);
@@ -193,6 +229,13 @@ public final class ShotDirector {
         if (mc.player == null || mc.getSingleplayerServer() == null) return;
         if (index < 0) {
             mc.options.pauseOnLostFocus = false; // a recording must not stop when another window is in front
+            long window = mc.getWindow().getWindow();
+            GLFW.glfwShowWindow(window);
+            GLFW.glfwSetWindowAttrib(window, GLFW.GLFW_FLOATING, GLFW.GLFW_TRUE); // stay visible while the shots run
+            GLFW.glfwSetWindowSize(window, 1280, 720);
+            GLFW.glfwSetWindowPos(window, 60, 60);
+            GLFW.glfwFocusWindow(window);
+            GLFW.glfwRequestWindowAttention(window);
             build();
             index = 0;
             timer = 100;
@@ -281,6 +324,8 @@ public final class ShotDirector {
         add(60, () -> shot("portrait"));
         add(5, () -> server(p -> look(p, cx + 2.6, g + 0.6, cz + 2.4, cx + 0.5, g + 0.5, cz + 0.5)));
         add(60, () -> shot("portrait_side"));
+        add(5, () -> server(p -> look(p, cx + 0.5, g + 0.45, cz + 3.2, cx + 0.5, g + 0.7, cz + 0.5)));
+        add(50, () -> shot("christmas"));
         // at work
         add(5, () -> server(p -> look(p, cx + 6, g + 2.5, cz + 7, cx + 11, g + 1, cz + 1)));
         add(120, () -> shot("lumberjack"));
@@ -314,18 +359,6 @@ public final class ShotDirector {
         add(5, () -> BubieScreen.selectTab(2));
         add(10, () -> shot("menu_status"));
         add(5, () -> {
-            if (mc.screen instanceof BubieScreen screen && screen.getMenu().bubie() != null) {
-                LookScreen editor = new LookScreen(screen, screen.getMenu().bubie());
-                mc.setScreen(editor);
-                editor.setLook(new com.bubie.entity.Look(1, 3, 2, 6, 1));
-            }
-        });
-        add(40, () -> shot("editor"));
-        add(5, () -> {
-            if (mc.screen instanceof LookScreen editor) editor.setLook(new com.bubie.entity.Look(4, 10, 3, 7, 7));
-        });
-        add(30, () -> shot("editor_mint"));
-        add(5, () -> {
             if (mc.screen != null) mc.screen.onClose();
         });
         add(5, () -> BubieScreen.selectTab(0));
@@ -355,6 +388,65 @@ public final class ShotDirector {
         add(80, () -> shot("night"));
         add(10, () -> server(p -> look(p, cx + 0.5, g + 0.9, cz - 14.5, cx + 0.5, g + 0.5, cz - 19.5)));
         add(60, () -> shot("lineup_night"));
+        // Christmas outfits up close: Santa (ivory) and Elf (charcoal), front, side and back
+        add(20, () -> {
+            mc.options.hideGui = true;
+            server(p -> {
+                cmd(p, "time set 6000");
+                BubieEntity santa = spawn(p, 30, -30, 0);
+                santa.setLook(new com.bubie.entity.Look(0, 0, 0, 0, 0, com.bubie.entity.Outfit.SANTA.ordinal()));
+                santa.setMode(Mode.STAY);
+                santa.setNoAi(true);
+                BubieEntity elf = spawn(p, 32, -30, 0);
+                elf.setLook(new com.bubie.entity.Look(7, 0, 0, 0, 0, com.bubie.entity.Outfit.ELF.ordinal()));
+                elf.setMode(Mode.STAY);
+                elf.setNoAi(true);
+            });
+        });
+        add(20, () -> server(p -> look(p, cx + 31.0, g + 0.2, cz - 27.6, cx + 31.0, g + 0.55, cz - 30.0)));
+        add(40, () -> shot("xmas_front"));
+        add(10, () -> server(p -> look(p, cx + 34.0, g + 0.2, cz - 27.4, cx + 31.0, g + 0.55, cz - 30.0)));
+        add(40, () -> shot("xmas_side"));
+        add(10, () -> server(p -> look(p, cx + 31.0, g + 0.2, cz - 32.4, cx + 31.0, g + 0.5, cz - 30.0)));
+        add(40, () -> shot("xmas_back"));
+        // the window follows the casing: pink menu, charcoal menu, charcoal outfit editor, pink editor
+        add(10, () -> mc.options.hideGui = false);
+        add(10, () -> server(p -> {
+            if (shotBubie != null) shotBubie.setLook(new com.bubie.entity.Look(1, 9, 2, 6, 1));
+        }));
+        // open the menu directly on the client: the screen is the same one the server opens on interaction
+        add(20, () -> {
+            if (mc.player != null && shotBubie != null && mc.level.getEntity(shotBubie.getId()) instanceof BubieEntity b) {
+                mc.setScreen(new BubieScreen(new com.bubie.menu.BubieMenu(0, mc.player.getInventory(), b),
+                        mc.player.getInventory(), b.getDisplayName()));
+            }
+        });
+        add(60, () -> shot("menu_pink"));
+        add(10, () -> server(p -> {
+            if (shotBubie != null) shotBubie.setLook(new com.bubie.entity.Look(7, 1, 0, 3, 4));
+        }));
+        add(40, () -> shot("menu_charcoal"));
+        add(10, () -> {
+            var parent = mc.screen;
+            if (shotBubie != null) {
+                LookScreen editor = new LookScreen(parent, shotBubie);
+                mc.setScreen(editor);
+                editor.selectTab(1);
+                editor.setLook(new com.bubie.entity.Look(7, 5, 6, 3, 4, com.bubie.entity.Outfit.SANTA.ordinal()));
+            }
+        });
+        add(80, () -> shot("editor_outfits"));
+        add(10, () -> {
+            if (mc.screen instanceof LookScreen editor) {
+                editor.selectTab(0);
+                editor.setLook(new com.bubie.entity.Look(1, 9, 2, 6, 1));
+            }
+        });
+        add(60, () -> shot("editor_pink"));
+        add(10, () -> {
+            if (mc.screen != null) mc.screen.onClose();
+        });
+        add(10, () -> mc.setScreen(null));
         add(20, () -> LOG.info("shots done"));
         add(20, () -> Minecraft.getInstance().stop());
     }

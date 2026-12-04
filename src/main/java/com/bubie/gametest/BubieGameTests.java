@@ -255,4 +255,46 @@ public class BubieGameTests {
         helper.assertTrue(!bubie.hasCustomName(), "an empty name clears it");
         helper.succeed();
     }
+
+    /** Outfits ride in the packed look and in its NBT, and old saves without them read as the bare hoodie. */
+    @GameTest(template = FIELD, timeoutTicks = 20)
+    public static void outfitsPackSaveAndSurviveTheItem(GameTestHelper helper) {
+        for (com.bubie.entity.Outfit outfit : com.bubie.entity.Outfit.values()) {
+            com.bubie.entity.Look look = new com.bubie.entity.Look(1, 3, 2, 6, 1, outfit.ordinal());
+            helper.assertTrue(com.bubie.entity.Look.unpack(look.pack()).equals(look), "pack/unpack keeps " + outfit);
+            var tag = look.save();
+            helper.assertTrue(tag.getString("Outfit").equals(outfit.id()), "NBT saves the outfit by name, got " + tag.getString("Outfit"));
+            helper.assertTrue(com.bubie.entity.Look.load(tag).equals(look), "NBT round-trip keeps " + outfit);
+        }
+        // every other field at once, to be sure the six outfit bits do not overlap the rest
+        com.bubie.entity.Look busy = new com.bubie.entity.Look(7, 11, 7, 17, 9, com.bubie.entity.Outfit.ELF.ordinal());
+        helper.assertTrue(com.bubie.entity.Look.unpack(busy.pack()).equals(busy), "outfit bits do not disturb the colours or face");
+
+        com.bubie.entity.Look santa = new com.bubie.entity.Look(1, 3, 2, 6, 1, com.bubie.entity.Outfit.SANTA.ordinal());
+        // an old save has no "Outfit" tag at all
+        var legacy = santa.save();
+        legacy.remove("Outfit");
+        helper.assertTrue(com.bubie.entity.Look.load(legacy).outfitType() == com.bubie.entity.Outfit.NONE,
+                "a save without Outfit is the bare hoodie");
+        // and an old synced int has zeros in bits 21..26
+        int oldPacked = 1 | 3 << 4 | 2 << 8 | 6 << 12 | 1 << 17;
+        helper.assertTrue(com.bubie.entity.Look.unpack(oldPacked).outfitType() == com.bubie.entity.Outfit.NONE,
+                "an old packed look is the bare hoodie");
+        helper.assertTrue(com.bubie.entity.Look.load(new net.minecraft.nbt.CompoundTag()).outfitType() == com.bubie.entity.Outfit.NONE,
+                "an empty tag is the bare hoodie");
+        var unknown = santa.save();
+        unknown.putString("Outfit", "reindeer");
+        helper.assertTrue(com.bubie.entity.Look.load(unknown).outfitType() == com.bubie.entity.Outfit.NONE,
+                "an unknown outfit id falls back to the bare hoodie");
+
+        // the entity and its folded item keep the outfit
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(7, 1, 7));
+        bubie.setLook(santa);
+        ItemStack item = com.bubie.item.BubieItem.capture(bubie);
+        var data = item.get(DataComponents.CUSTOM_DATA);
+        helper.assertTrue(data != null, "the item carries the Bubie data");
+        var saved = com.bubie.entity.Look.load(data.copyTag().getCompound("Bubie").getCompound("Look"));
+        helper.assertTrue(saved.equals(santa), "the item keeps the outfit, got " + saved);
+        helper.succeed();
+    }
 }

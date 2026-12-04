@@ -112,7 +112,7 @@ def entity():
     img.rect(x, y, w, h, SH2)
     img.rect(x, y, w, 1, SH1)
     img.rect(x, y + h - 1, w, 1, SH3)
-    # front: bezel, recessed screen (10x5), chin with the amber LED
+    # front: bezel, recessed screen (10x5), clean chin
     x, y, w, h = HEAD["front"]
     img.rect(x, y, w, h, SH1)
     img.rect(x, y, w, 1, SH0)
@@ -125,7 +125,6 @@ def entity():
     img.set(x + 9, y + 2, SCREEN_HI)
     img.set(x + 10, y + 2, SCREEN_HI)
     img.set(x + 9, y + 3, SCREEN_HI)
-    img.set(x + 10, y + 6, G1)  # power LED, bottom right like the sprite's
     # --- tube behind the head
     for name, color in (("top", SH1), ("bottom", SH3), ("right", SH2), ("left", SH2), ("front", SH2), ("back", SH2)):
         x, y, w, h = TUBE[name]
@@ -331,6 +330,164 @@ def station():
     bottom.save("block", "bubie_station_bottom.png")
 
 
+
+
+# ------------------------------------------------------------------ outfits (Christmas set)
+# Body overlays use the same 64x64 box layout as entity/bubie.png: a pixel painted here covers the hoodie,
+# sleeves and legs, and a transparent pixel keeps the Bubie's own skin (head, tube, hands).
+# The _3d textures map the boxes drawn by client/BubieOutfitModel.java, one texOffs block per box.
+
+def sides(img, u, v, w, h, d, color, hi=None, lo=None, top=None, bottom=None):
+    """Paints the four sides (and optionally top/bottom) of a box laid out by box_faces."""
+    faces = box_faces(u, v, w, h, d)
+    for name in ("right", "left", "front", "back"):
+        x, y, ww, hh = faces[name]
+        img.rect(x, y, ww, hh, color)
+        if hi is not None:
+            img.rect(x, y, ww, 1, hi)
+        if lo is not None:
+            img.rect(x, y + hh - 1, ww, 1, lo)
+    if top is not None:
+        img.rect(*faces["top"], top)
+    if bottom is not None:
+        img.rect(*faces["bottom"], bottom)
+
+
+RED_HI, RED, RED_DK = rgb("E04B4B"), rgb("C93434"), rgb("992126")
+WHITE, WHITE_SH = rgb("FFFDF8"), rgb("E8E2D8")
+BLACK, BLACK_DK, BLACK_HI = rgb("29252B"), rgb("1B181E"), rgb("736B6C")
+GREEN_HI, GREEN, GREEN_DK = rgb("45A864"), rgb("2F8A4E"), rgb("1F6638")
+BROWN = rgb("5C3B24")
+GOLD_HI, GOLD = rgb("FFE6B0"), rgb("F4BF69")
+
+
+def outfit_santa_body():
+    img = Img(64, 64)
+    # torso: red coat, white fur down the front and around the hem, black belt with a gold buckle
+    x, y, w, h = TORSO["front"]
+    img.grid(x, y, ["RrwwRr", "rrwwrr", "rrwwrr", "kkggkk", "wwwwww"],
+             {"R": RED_HI, "r": RED, "w": WHITE, "k": BLACK, "g": GOLD, "G": GOLD_HI})
+    for side in ("right", "left"):
+        x, y, w, h = TORSO[side]
+        img.rect(x, y, w, 3, RED)
+        img.rect(x, y, w, 1, RED_HI)
+        img.rect(x, y + 3, w, 1, BLACK)
+        img.rect(x, y + 4, w, 1, WHITE)
+    x, y, w, h = TORSO["back"]
+    img.rect(x, y, w, 3, RED)
+    img.rect(x, y, w, 1, RED_HI)
+    img.rect(x, y + 3, w, 1, BLACK)
+    img.rect(x, y + 4, w, 1, WHITE)
+    img.rect(*TORSO["top"], RED)
+    img.rect(*TORSO["bottom"], WHITE)
+    # arms: red sleeve, fluffy white cuff, hands left transparent (the Bubie's skin)
+    for arm in (ARM_R, ARM_L):
+        for side in ("right", "front", "left", "back"):
+            x, y, w, h = arm[side]
+            img.rect(x, y, w, 3, RED)
+            img.rect(x, y, w, 1, RED_HI)
+            img.rect(x, y + 3, w, 1, WHITE)
+        img.rect(*arm["top"], RED_HI)
+    # legs: red trousers and black boots with a shine and a sole
+    for leg in (LEG_R, LEG_L):
+        for side in ("right", "front", "left", "back"):
+            x, y, w, h = leg[side]
+            img.rect(x, y, w, 1, RED)
+            img.rect(x, y + 1, w, 1, BLACK)
+            img.rect(x, y + 2, w, 1, BLACK_DK)
+            img.set(x, y + 1, BLACK_HI)
+        img.rect(*leg["top"], RED)
+        img.rect(*leg["bottom"], BLACK_DK)
+    img.save("entity", "outfit", "santa_body.png")
+
+
+def outfit_santa_3d():
+    img = Img(64, 64)
+    # white fur band around the top of the monitor
+    sides(img, 0, 0, 13, 2, 9, WHITE, WHITE, WHITE_SH, WHITE, WHITE_SH)
+    # red body of the hat, in steps that lean to the right
+    sides(img, 0, 12, 9, 2, 7, RED, RED_HI, RED_DK, RED_HI, RED_DK)
+    sides(img, 0, 22, 6, 2, 5, RED, RED_HI, RED_DK, RED_HI, RED_DK)
+    sides(img, 0, 30, 4, 2, 4, RED, RED_HI, RED_DK, RED_HI, RED_DK)
+    # pompom
+    sides(img, 0, 37, 3, 3, 3, WHITE, WHITE, WHITE_SH, WHITE, WHITE_SH)
+    img.save("entity", "outfit", "santa_3d.png")
+
+
+def outfit_elf_body():
+    img = Img(64, 64)
+    # torso: pine tunic, red jagged collar with gold dots, brown belt, red/green zigzag hem
+    x, y, w, h = TORSO["front"]
+    img.grid(x, y, ["RgRRgR", "RGRGRG", "GGGGGG", "bbggbb", "RGRGRG"],
+             {"R": RED, "r": RED, "G": GREEN, "g": GOLD, "b": BROWN})
+    for side in ("right", "left"):
+        x, y, w, h = TORSO[side]
+        img.rect(x, y, w, h, GREEN)
+        img.rect(x, y, w, 1, GREEN_HI)
+        img.rect(x, y, w, 1, RED)
+        img.rect(x, y + 3, w, 1, BROWN)
+        img.rect(x, y + 4, w, 1, RED)
+    x, y, w, h = TORSO["back"]
+    img.rect(x, y, w, h, GREEN)
+    img.rect(x, y, w, 1, RED)
+    img.rect(x, y + 3, w, 1, BROWN)
+    img.rect(x, y + 4, w, 1, RED)
+    img.rect(*TORSO["top"], GREEN_HI)
+    img.rect(*TORSO["bottom"], GREEN_DK)
+    # arms: green sleeve, red cuff with a gold stitch, hands left transparent
+    for arm in (ARM_R, ARM_L):
+        for side in ("right", "front", "left", "back"):
+            x, y, w, h = arm[side]
+            img.rect(x, y, w, 3, GREEN)
+            img.rect(x, y, w, 1, GREEN_HI)
+            img.rect(x, y + 3, w, 1, RED)
+            img.set(x + 1, y + 3, GOLD)
+        img.rect(*arm["top"], GREEN_HI)
+    # legs: striped socks and dark green shoes with a gold buckle
+    for leg in (LEG_R, LEG_L):
+        for side in ("right", "front", "left", "back"):
+            x, y, w, h = leg[side]
+            img.rect(x, y, w, 1, WHITE)
+            img.set(x, y, RED)
+            img.rect(x, y + 1, w, 1, RED)
+            img.set(x + 1, y + 1, WHITE)
+            img.rect(x, y + 2, w, 1, GREEN_DK)
+            img.set(x, y + 2, GOLD)
+        img.rect(*leg["top"], WHITE)
+        img.rect(*leg["bottom"], GREEN_DK)
+    img.save("entity", "outfit", "elf_body.png")
+
+
+def outfit_elf_3d():
+    img = Img(64, 64)
+    # red band with a jagged (cut-out) lower edge
+    sides(img, 0, 0, 13, 2, 9, RED, RED_HI, RED, RED, None)
+    for name in ("right", "left", "front", "back"):
+        x, y, w, h = box_faces(0, 0, 13, 2, 9)[name]
+        for col in range(w):
+            if col % 2 == 0:
+                img.set(x + col, y + h - 1, CLEAR)
+    for i in range(2, 11, 2):
+        img.set(box_faces(0, 0, 13, 2, 9)["top"][0] + i, box_faces(0, 0, 13, 2, 9)["top"][1], GOLD_HI)
+    # tall, thin, pointed hat
+    sides(img, 0, 12, 9, 2, 7, GREEN, GREEN_HI, GREEN_DK, GREEN_HI, GREEN_DK)
+    sides(img, 0, 22, 6, 3, 5, GREEN, GREEN_HI, GREEN_DK, GREEN_HI, GREEN_DK)
+    sides(img, 0, 31, 3, 3, 3, GREEN, GREEN_HI, GREEN_DK, GREEN_HI, GREEN_DK)
+    # golden bell
+    sides(img, 0, 38, 2, 2, 2, GOLD, GOLD_HI, GOLD, GOLD_HI, GOLD)
+    # collar on the torso: red rim with gold tips, green inside
+    img.rect(*box_faces(0, 44, 7, 1, 5)["top"], RED)
+    tx, ty, tw, th = box_faces(0, 44, 7, 1, 5)["top"]
+    img.rect(tx + 1, ty + 1, 5, 3, GREEN_HI)
+    for gx, gy in ((tx + 1, ty + 1), (tx + 5, ty + 1), (tx + 1, ty + 3), (tx + 5, ty + 3)):
+        img.set(gx, gy, GOLD_HI)
+    for name in ("right", "left", "front", "back"):
+        x, y, w, h = box_faces(0, 44, 7, 1, 5)[name]
+        img.rect(x, y, w, h, RED)
+        img.set(x + w // 2, y, GOLD)
+    img.rect(*box_faces(0, 44, 7, 1, 5)["bottom"], RED_DK)
+    img.save("entity", "outfit", "elf_3d.png")
+
 if __name__ == "__main__":
     entity()
     item_bubie()
@@ -338,3 +495,7 @@ if __name__ == "__main__":
     item_wireless_station()
     item_chips()
     station()
+    outfit_santa_body()
+    outfit_santa_3d()
+    outfit_elf_body()
+    outfit_elf_3d()
