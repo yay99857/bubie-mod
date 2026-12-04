@@ -1,74 +1,173 @@
 package com.bubie.client;
 
 import com.bubie.entity.Face;
+import com.bubie.entity.Look;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
-/** The look of the bubie.gg windows: a cream casing with a bevel, a dark "screen" inside and amber light. */
+/**
+ * The look of the bubie.gg windows: a cream casing with a bevel, a dark "screen" inside and amber light.
+ * The colours of the casing, slots, buttons and highlights follow the Bubie shown in the window ({@link Theme}),
+ * while the editor and the Station keep {@link Theme#DEFAULT}.
+ */
 public final class BubieUi {
+    public static final int RED = 0xFFE86A5A, GREEN = 0xFF8FD18A;
+    /** The default (ivory/amber) palette, for windows with no Bubie of their own. */
     public static final int OUTLINE = 0xFF3B3537;
     public static final int CREAM_HI = 0xFFFFF9EE, CREAM = 0xFFF3E7D5, CREAM_SHADE = 0xFFDDCBB2, CREAM_DEEP = 0xFFBFA586;
     public static final int SCREEN = 0xFF2A2629, SCREEN_DEEP = 0xFF1B181E, SCREEN_LINE = 0xFF3A3436;
     public static final int AMBER = 0xFFF4BF69, AMBER_LIGHT = 0xFFFFE6B0, AMBER_DARK = 0xFFC98F3A;
-    public static final int INK = 0xFF3B3537, INK_SOFT = 0xFF605B54, DIM = 0xFF9E978C, RED = 0xFFE86A5A, GREEN = 0xFF8FD18A;
+    public static final int INK = 0xFF3B3537, INK_SOFT = 0xFF605B54, DIM = 0xFF9E978C;
+
+    /**
+     * Every colour a window draws with, derived from the casing ramp of one Bubie. Precomputed per casing colour,
+     * so drawing never allocates. {@link #DEFAULT} is the classic ivory casing with amber light.
+     */
+    public record Theme(
+            int outline,
+            int casingHi, int casing, int casingShade, int casingDeep,
+            int slotBg, int lockedSlotBg,
+            int ink, int inkSoft, int inkMuted,
+            int screen, int screenDeep, int screenLine, int screenHover,
+            int accentLight, int accent, int accentDark,
+            int dim, int stageGrid) {
+
+        public static final Theme DEFAULT = new Theme(
+                0xFF3B3537,
+                0xFFFFF9EE, 0xFFF3E7D5, 0xFFDDCBB2, 0xFFBFA586,
+                0xFFE8DEC9, 0xFFE2D6C2,
+                0xFF3B3537, 0xFF605B54, 0xFFBFA586,
+                0xFF2A2629, 0xFF1B181E, 0xFF3A3436, 0xFF4A4347,
+                0xFFFFE6B0, 0xFFF4BF69, 0xFFC98F3A,
+                0xFF9E978C, 0x22F4BF69);
+
+        private static final Theme[] BY_SHELL = new Theme[Look.SHELLS.size()];
+
+        static {
+            for (int i = 0; i < BY_SHELL.length; i++) BY_SHELL[i] = i == 0 ? DEFAULT : build(i);
+        }
+
+        public static Theme of(Look look) {
+            return forShell(look == null ? 0 : look.shell());
+        }
+
+        public static Theme forShell(int shell) {
+            return BY_SHELL[Math.floorMod(shell, BY_SHELL.length)];
+        }
+
+        private static Theme build(int shell) {
+            int[] ramp = Look.SHELLS.get(shell).ramp();
+            // shell ramps are RGB; every window colour needs an opaque alpha
+            int casingHi = 0xFF000000 | ramp[0], casing = 0xFF000000 | ramp[1];
+            int casingShade = 0xFF000000 | ramp[2], casingDeep = 0xFF000000 | ramp[3];
+            boolean dark = luminance(casing) < 140;
+            int outline = dark ? 0xFF1F1C24 : 0xFF3B3537;
+            int ink = dark ? 0xFFF3F0F7 : 0xFF3B3537;
+            int inkSoft = dark ? 0xFFD2CDD9 : 0xFF605B54;
+            int inkMuted = dark ? 0xFFA6A0AE : casingDeep;
+            int accentLight, accent, accentDark;
+            if (dark) {
+                // charcoal: lift the graphite ramp so the buttons stay readable on the dark screen
+                accentLight = 0xFFDDD9E3;
+                accent = 0xFFB8B2C2;
+                accentDark = 0xFF8A8590;
+            } else {
+                accentLight = 0xFF000000 | ramp[0];
+                accent = 0xFF000000 | ramp[1];
+                accentDark = 0xFF000000 | ramp[2];
+            }
+            int slotBg = lerp(casing, casingShade, 0.45F);
+            int lockedSlotBg = lerp(casing, casingShade, 0.70F);
+            int stageGrid = 0x22000000 | (accent & 0xFFFFFF);
+            return new Theme(outline, casingHi, casing, casingShade, casingDeep, slotBg, lockedSlotBg,
+                    ink, inkSoft, inkMuted, 0xFF2A2629, 0xFF1B181E, 0xFF3A3436, 0xFF4A4347,
+                    accentLight, accent, accentDark, 0xFF9E978C, stageGrid);
+        }
+    }
 
     private BubieUi() {
     }
 
     /** The cream casing: outline, light top-left edge, shaded bottom-right edge, stepped corners. */
     public static void casing(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x + 2, y, x + w - 2, y + h, OUTLINE);
-        g.fill(x, y + 2, x + w, y + h - 2, OUTLINE);
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, OUTLINE);
-        g.fill(x + 2, y + 1, x + w - 2, y + h - 1, CREAM);
-        g.fill(x + 1, y + 2, x + w - 1, y + h - 2, CREAM);
-        g.fill(x + 2, y + 2, x + w - 2, y + 3, CREAM_HI);
-        g.fill(x + 2, y + 2, x + 3, y + h - 2, CREAM_HI);
-        g.fill(x + 2, y + h - 3, x + w - 2, y + h - 2, CREAM_SHADE);
-        g.fill(x + w - 3, y + 2, x + w - 2, y + h - 2, CREAM_SHADE);
+        casing(g, Theme.DEFAULT, x, y, w, h);
+    }
+
+    public static void casing(GuiGraphics g, Theme t, int x, int y, int w, int h) {
+        g.fill(x + 2, y, x + w - 2, y + h, t.outline());
+        g.fill(x, y + 2, x + w, y + h - 2, t.outline());
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, t.outline());
+        g.fill(x + 2, y + 1, x + w - 2, y + h - 1, t.casing());
+        g.fill(x + 1, y + 2, x + w - 1, y + h - 2, t.casing());
+        g.fill(x + 2, y + 2, x + w - 2, y + 3, t.casingHi());
+        g.fill(x + 2, y + 2, x + 3, y + h - 2, t.casingHi());
+        g.fill(x + 2, y + h - 3, x + w - 2, y + h - 2, t.casingShade());
+        g.fill(x + w - 3, y + 2, x + w - 2, y + h - 2, t.casingShade());
     }
 
     /** The recessed dark screen. */
     public static void screen(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, CREAM_DEEP);
-        g.fill(x, y, x + w + 1, y + h + 1, CREAM_HI);
-        g.fill(x, y, x + w, y + h, SCREEN);
-        g.fill(x, y, x + w, y + 2, SCREEN_DEEP);
-        g.fill(x, y, x + 2, y + h, SCREEN_DEEP);
+        screen(g, Theme.DEFAULT, x, y, w, h);
+    }
+
+    public static void screen(GuiGraphics g, Theme t, int x, int y, int w, int h) {
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, t.casingDeep());
+        g.fill(x, y, x + w + 1, y + h + 1, t.casingHi());
+        g.fill(x, y, x + w, y + h, t.screen());
+        g.fill(x, y, x + w, y + 2, t.screenDeep());
+        g.fill(x, y, x + 2, y + h, t.screenDeep());
     }
 
     /** A slot pocket on the casing. */
     public static void slot(GuiGraphics g, int x, int y) {
-        g.fill(x - 1, y - 1, x + 17, y + 17, CREAM_DEEP);
-        g.fill(x, y, x + 17, y + 17, CREAM_HI);
-        g.fill(x, y, x + 16, y + 16, 0xFFE8DEC9);
+        slot(g, Theme.DEFAULT, x, y);
+    }
+
+    public static void slot(GuiGraphics g, Theme t, int x, int y) {
+        g.fill(x - 1, y - 1, x + 17, y + 17, t.casingDeep());
+        g.fill(x, y, x + 17, y + 17, t.casingHi());
+        g.fill(x, y, x + 16, y + 16, t.slotBg());
     }
 
     /** A locked slot (needs a Storage Chip). */
     public static void lockedSlot(GuiGraphics g, int x, int y) {
-        g.fill(x - 1, y - 1, x + 17, y + 17, CREAM_SHADE);
-        g.fill(x, y, x + 16, y + 16, 0xFFE2D6C2);
-        for (int i = 0; i < 16; i += 4) g.fill(x + i, y + 15 - i, x + i + 2, y + 16 - i, CREAM_DEEP);
+        lockedSlot(g, Theme.DEFAULT, x, y);
+    }
+
+    public static void lockedSlot(GuiGraphics g, Theme t, int x, int y) {
+        g.fill(x - 1, y - 1, x + 17, y + 17, t.casingShade());
+        g.fill(x, y, x + 16, y + 16, t.lockedSlotBg());
+        for (int i = 0; i < 16; i += 4) g.fill(x + i, y + 15 - i, x + i + 2, y + 16 - i, t.casingDeep());
     }
 
     public static void bar(GuiGraphics g, int x, int y, int w, int h, float fraction, int color) {
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, OUTLINE);
-        g.fill(x, y, x + w, y + h, SCREEN_DEEP);
+        bar(g, Theme.DEFAULT, x, y, w, h, fraction, color);
+    }
+
+    public static void bar(GuiGraphics g, Theme t, int x, int y, int w, int h, float fraction, int color) {
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, t.outline());
+        g.fill(x, y, x + w, y + h, t.screenDeep());
         int filled = Math.round(w * Math.max(0, Math.min(1, fraction)));
         if (filled > 0) {
             g.fill(x, y, x + filled, y + h, color);
-            g.fill(x, y, x + filled, y + 1, AMBER_LIGHT);
+            // health and alerts keep a lighter shade of their own colour; the rest use the theme's light
+            int shine = color == RED || color == GREEN ? mix(color, 0xFFFFFFFF, 0.45F) : t.accentLight();
+            g.fill(x, y, x + filled, y + 1, shine);
         }
     }
 
-    /** A flat button on the dark screen; the active one lights up amber. */
+    /** A flat button on the dark screen; the active one lights up in the theme's accent. */
     public static void button(GuiGraphics g, Font font, int x, int y, int w, int h, Component text, boolean active, boolean hover) {
-        int bg = active ? AMBER : hover ? 0xFF4A4347 : SCREEN_LINE;
+        button(g, Theme.DEFAULT, font, x, y, w, h, text, active, hover);
+    }
+
+    public static void button(GuiGraphics g, Theme t, Font font, int x, int y, int w, int h, Component text, boolean active, boolean hover) {
+        int bg = active ? t.accent() : hover ? t.screenHover() : t.screenLine();
         g.fill(x, y, x + w, y + h, bg);
-        if (!active) g.fill(x, y + h - 1, x + w, y + h, SCREEN_DEEP);
-        else g.fill(x, y + h - 1, x + w, y + h, AMBER_DARK);
-        int color = active ? SCREEN_DEEP : hover ? AMBER_LIGHT : AMBER;
+        if (!active) g.fill(x, y + h - 1, x + w, y + h, t.screenDeep());
+        else g.fill(x, y + h - 1, x + w, y + h, t.accentDark());
+        int color = active ? t.screenDeep() : hover ? t.accentLight() : t.accent();
         int tw = font.width(text);
         g.drawString(font, text, x + (w - tw) / 2, y + (h - 8) / 2, color, false);
     }
@@ -76,9 +175,27 @@ public final class BubieUi {
     /** The Bubie's screen with its face, at any size (scale = GUI pixels per site pixel). */
     public static void face(GuiGraphics g, com.bubie.entity.Look look, Face face, int x, int y, int scale) {
         int w = LookTextures.SCREEN_W * scale, h = LookTextures.SCREEN_H * scale;
-        g.fill(x - scale, y - scale, x + w + scale, y + h + scale, SCREEN_DEEP);
-        g.fill(x, y, x + w, y + h, SCREEN);
+        g.fill(x - scale, y - scale, x + w + scale, y + h + scale, Theme.DEFAULT.screenDeep());
+        g.fill(x, y, x + w, y + h, Theme.DEFAULT.screen());
         g.blit(LookTextures.face(look, face, false), x, y, w, h, LookTextures.SCREEN_X, LookTextures.SCREEN_Y,
                 LookTextures.SCREEN_W, LookTextures.SCREEN_H, LookTextures.FACE_SIZE, LookTextures.FACE_SIZE);
+    }
+
+    /** Perceived brightness of an 0xRRGGBB colour. */
+    private static int luminance(int rgb) {
+        int r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, b = rgb & 0xFF;
+        return (299 * r + 587 * g + 114 * b) / 1000;
+    }
+
+    private static int lerp(int a, int b, float t) {
+        return 0xFF000000 | mix(a, b, t);
+    }
+
+    /** Blends the RGB channels of two colours (alpha ignored). */
+    private static int mix(int a, int b, float t) {
+        int r = Math.round((a >> 16 & 0xFF) * (1 - t) + (b >> 16 & 0xFF) * t);
+        int g = Math.round((a >> 8 & 0xFF) * (1 - t) + (b >> 8 & 0xFF) * t);
+        int bl = Math.round((a & 0xFF) * (1 - t) + (b & 0xFF) * t);
+        return 0xFF000000 | r << 16 | g << 8 | bl;
     }
 }

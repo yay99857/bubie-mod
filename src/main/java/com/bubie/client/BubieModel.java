@@ -25,12 +25,13 @@ import net.minecraft.world.entity.HumanoidArm;
 public class BubieModel extends HierarchicalModel<BubieEntity> implements ArmedModel {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(Bubie.id("bubie"), "main");
 
-    private final ModelPart root, head, torso, rightArm, leftArm, rightLeg, leftLeg;
+    private final ModelPart root, head, torso, hood, rightArm, leftArm, rightLeg, leftLeg;
 
     public BubieModel(ModelPart root) {
         this.root = root;
         head = root.getChild("head");
         torso = root.getChild("torso");
+        hood = torso.getChild("hood");
         rightArm = root.getChild("right_arm");
         leftArm = root.getChild("left_arm");
         rightLeg = root.getChild("right_leg");
@@ -75,6 +76,7 @@ public class BubieModel extends HierarchicalModel<BubieEntity> implements ArmedM
     @Override
     public void setupAnim(BubieEntity bubie, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
+        hood.visible = !bubie.getLook().outfitType().hidesHood();
         Face face = bubie.getFace();
 
         // a heavy head: turns fully, nods only halfway
@@ -131,6 +133,14 @@ public class BubieModel extends HierarchicalModel<BubieEntity> implements ArmedM
         } else if (!bubie.getMainHandItem().isEmpty() && limbSwingAmount < 0.1F && bubie.getMode() != Mode.STAY) {
             rightArm.xRot = -0.35F; // holding the tool out a little
         }
+    }
+
+    ModelPart head() {
+        return head;
+    }
+
+    ModelPart torso() {
+        return torso;
     }
 
     @Override

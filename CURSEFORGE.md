@@ -84,9 +84,9 @@ Settings in `serverconfig/bubie-server.toml`.
 ## 📦 Versions
 | Minecraft | Loader | Bubie | Notes |
 |---|---|---|---|
-| **26.3** | NeoForge | 2.0.0 | Newest |
-| **1.21.1** | NeoForge | 2.0.1 | Same features; the Bubie Pack's version |
-| 1.20.1 | Forge | 2.0.1 | Final frozen release for Forge 1.20.1 (with Base Blueprint 1.4.0; fileID 9826017) |
+| **26.3** | NeoForge | 2.1.0 | Newest |
+| **1.21.1** | NeoForge | 2.1.0 | Same features; the Bubie Pack's version |
+| **1.20.1** | Forge | 2.1.0 | Forge 1.20.1 backport (with Base Blueprint 1.4.0; fileID 10027645) |
 
 The Builder needs **Base Blueprint** for the same Minecraft version.
 
