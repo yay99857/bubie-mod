@@ -84,9 +84,9 @@ Settings in `serverconfig/bubie-server.toml`.
 ## 📦 Versions
 | Minecraft | Loader | Bubie | Notes |
 |---|---|---|---|
-| **26.3** | NeoForge | 2.0.0 | Newest MC version |
-| **1.21.1** | NeoForge | 2.1.0 | Christmas outfits & casing-themed menus; the Bubie Pack's version |
-| 1.20.1 | Forge | 1.5.3 | Older feature set, bug fixes only |
+| **26.3** | NeoForge | 2.1.1 | Newest MC version |
+| **1.21.1** | NeoForge | 2.1.1 | Christmas outfits & casing-themed menus; the Bubie Pack's version |
+| 1.20.1 | Forge | 2.1.1 | Christmas outfits & casing-themed menus |
 
 The Builder needs **Base Blueprint** for the same Minecraft version.
 
