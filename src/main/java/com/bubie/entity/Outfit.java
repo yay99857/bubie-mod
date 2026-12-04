@@ -29,7 +29,10 @@ public enum Outfit {
         this.hidesHood = hidesHood;
         this.usesClothColor = usesClothColor;
         int[] ramp = new int[hex.length];
-        for (int i = 0; i < hex.length; i++) ramp[i] = 0xFF000000 | Integer.parseInt(hex[i].substring(1), 16);
+        for (int i = 0; i < hex.length; i++) {
+            String h = hex[i].startsWith("#") ? hex[i].substring(1) : hex[i];
+            ramp[i] = 0xFF000000 | Integer.parseInt(h, 16);
+        }
         this.colors = ramp;
         boolean bare = id.equals("none");
         this.bodyTexture = bare ? null : Bubie.id("textures/entity/outfit/" + id + "_body.png");
