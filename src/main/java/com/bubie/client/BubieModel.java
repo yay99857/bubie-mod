@@ -24,12 +24,13 @@ import net.minecraft.world.entity.HumanoidArm;
 public class BubieModel extends EntityModel<BubieRenderState> implements ArmedModel<BubieRenderState> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(Bubie.id("bubie"), "main");
 
-    private final ModelPart head, torso, rightArm, leftArm, rightLeg, leftLeg;
+    private final ModelPart head, torso, hood, rightArm, leftArm, rightLeg, leftLeg;
 
     public BubieModel(ModelPart root) {
         super(root);
         head = root.getChild("head");
         torso = root.getChild("torso");
+        hood = torso.getChild("hood");
         rightArm = root.getChild("right_arm");
         leftArm = root.getChild("left_arm");
         rightLeg = root.getChild("right_leg");
@@ -69,6 +70,7 @@ public class BubieModel extends EntityModel<BubieRenderState> implements ArmedMo
     @Override
     public void setupAnim(BubieRenderState state) {
         super.setupAnim(state);
+        hood.visible = !state.look.outfitType().hidesHood();
         Face face = state.face;
         float limbSwing = state.walkAnimationPos;
         float limbSwingAmount = state.walkAnimationSpeed;
@@ -131,6 +133,14 @@ public class BubieModel extends EntityModel<BubieRenderState> implements ArmedMo
         } else if (!state.rightHandItemStack.isEmpty() && limbSwingAmount < 0.1F && state.mode != Mode.STAY) {
             rightArm.xRot = -0.35F; // holding the tool out a little
         }
+    }
+
+    ModelPart head() {
+        return head;
+    }
+
+    ModelPart torso() {
+        return torso;
     }
 
     @Override

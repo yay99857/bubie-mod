@@ -11,14 +11,13 @@ import com.bubie.item.ChipType;
 import com.bubie.menu.BubieMenu;
 import com.bubie.network.BubieCommandPayload;
 import com.bubie.network.RenamePayload;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -26,7 +25,7 @@ import java.util.List;
 
 /**
  * The Bubie's menu. Left: a dark "screen" with four tabs (Job, Area, Status, DJ). Right: the Bubie's storage, its tool,
- * fuel and chips, and the player's inventory, on the cream casing.
+ * fuel and chips, and the player's inventory, on the casing themed after the Bubie.
  */
 public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
     private enum Tab { JOB, AREA, STATUS, DJ }
@@ -57,6 +56,12 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
     private void send(int command, int value) {
         BubieEntity bubie = menu.bubie();
         if (bubie != null) net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new BubieCommandPayload(bubie.getId(), command, value));
+    }
+
+    /** The window follows the shell colour of the Bubie it shows. */
+    private BubieUi.Theme theme() {
+        BubieEntity bubie = menu.bubie();
+        return bubie != null ? BubieUi.Theme.of(bubie.getLook()) : BubieUi.Theme.DEFAULT;
     }
 
     @Override
@@ -100,26 +105,26 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
     public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
         super.extractBackground(g, mx, my, partialTick);
         int x = leftPos, y = topPos;
-        BubieUi.casing(g, x, y, imageWidth, imageHeight);
-        BubieUi.screen(g, x + PANEL_X, y + PANEL_Y, PANEL_W, PANEL_H);
+        BubieUi.casing(g, theme(), x, y, imageWidth, imageHeight);
+        BubieUi.screen(g, theme(), x + PANEL_X, y + PANEL_Y, PANEL_W, PANEL_H);
         int open = menu.openSlots();
         for (int i = 0; i < BubieEntity.STORAGE_SLOTS; i++) {
             int sx = x + BubieMenu.GRID_X + (i % 9) * 18, sy = y + BubieMenu.GRID_Y + (i / 9) * 18;
-            if (i < open) BubieUi.slot(g, sx, sy);
-            else BubieUi.lockedSlot(g, sx, sy);
+            if (i < open) BubieUi.slot(g, theme(), sx, sy);
+            else BubieUi.lockedSlot(g, theme(), sx, sy);
         }
-        if (tab == Tab.DJ) BubieUi.slot(g, x + BubieMenu.DISC_X, y + BubieMenu.DISC_Y);
-        BubieUi.slot(g, x + BubieMenu.GRID_X, y + BubieMenu.EQUIP_Y);
-        BubieUi.slot(g, x + BubieMenu.GRID_X + 24, y + BubieMenu.EQUIP_Y);
-        BubieUi.slot(g, x + BubieMenu.GRID_X + BubieMenu.DRIVE_X, y + BubieMenu.EQUIP_Y);
-        for (int i = 0; i < BubieEntity.CHIP_SLOTS; i++) BubieUi.slot(g, x + BubieMenu.GRID_X + 72 + i * 18, y + BubieMenu.EQUIP_Y);
-        for (int i = 0; i < 27; i++) BubieUi.slot(g, x + BubieMenu.GRID_X + (i % 9) * 18, y + BubieMenu.INV_Y + (i / 9) * 18);
-        for (int i = 0; i < 9; i++) BubieUi.slot(g, x + BubieMenu.GRID_X + i * 18, y + BubieMenu.INV_Y + 58);
+        if (tab == Tab.DJ) BubieUi.slot(g, theme(), x + BubieMenu.DISC_X, y + BubieMenu.DISC_Y);
+        BubieUi.slot(g, theme(), x + BubieMenu.GRID_X, y + BubieMenu.EQUIP_Y);
+        BubieUi.slot(g, theme(), x + BubieMenu.GRID_X + 24, y + BubieMenu.EQUIP_Y);
+        BubieUi.slot(g, theme(), x + BubieMenu.GRID_X + BubieMenu.DRIVE_X, y + BubieMenu.EQUIP_Y);
+        for (int i = 0; i < BubieEntity.CHIP_SLOTS; i++) BubieUi.slot(g, theme(), x + BubieMenu.GRID_X + 72 + i * 18, y + BubieMenu.EQUIP_Y);
+        for (int i = 0; i < 27; i++) BubieUi.slot(g, theme(), x + BubieMenu.GRID_X + (i % 9) * 18, y + BubieMenu.INV_Y + (i / 9) * 18);
+        for (int i = 0; i < 9; i++) BubieUi.slot(g, theme(), x + BubieMenu.GRID_X + i * 18, y + BubieMenu.INV_Y + 58);
         BubieEntity bubie = menu.bubie();
         // energy bar
         if (bubie != null) {
             int bx = x + BubieMenu.GRID_X + 44, by = y + 126;
-            BubieUi.bar(g, bx, by, 90, 5, bubie.energyFraction(), bubie.energyFraction() < 0.1F ? BubieUi.RED : BubieUi.AMBER);
+            BubieUi.bar(g, theme(), bx, by, 90, 5, bubie.energyFraction(), bubie.energyFraction() < 0.1F ? BubieUi.RED : theme().accent());
         }
     }
 
@@ -178,29 +183,29 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
     private void drawName(GuiGraphicsExtractor g, @Nullable BubieEntity bubie) {
         if (renaming()) return;
         Component name = bubie != null ? bubie.getDisplayName() : title;
-        g.text(font, name, BubieMenu.GRID_X, 7, BubieUi.INK, false);
+        g.text(font, name, BubieMenu.GRID_X, 7, theme().ink(), false);
         if (bubie == null) return;
         int w = font.width(name);
         boolean hover = hover(BubieMenu.GRID_X - 1, 5, w + 13, 11);
-        g.text(font, "✎", BubieMenu.GRID_X + w + 4, 7, hover ? BubieUi.AMBER_DARK : BubieUi.CREAM_DEEP, false);
+        g.text(font, "✎", BubieMenu.GRID_X + w + 4, 7, hover ? theme().accentDark() : theme().inkMuted(), false);
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor g, int mx, int my) {
         drawName(g, menu.bubie());
-        g.text(font, Component.translatable("bubie.ui.tool"), BubieMenu.GRID_X, BubieMenu.EQUIP_Y - 10, BubieUi.INK_SOFT, false);
-        g.text(font, Component.translatable("bubie.ui.chips"), BubieMenu.GRID_X + 72, BubieMenu.EQUIP_Y - 10, BubieUi.INK_SOFT, false);
-        g.text(font, Component.translatable("bubie.ui.energy"), BubieMenu.GRID_X, 124, BubieUi.INK_SOFT, false);
-        g.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, BubieUi.INK_SOFT, false);
+        g.text(font, Component.translatable("bubie.ui.tool"), BubieMenu.GRID_X, BubieMenu.EQUIP_Y - 10, theme().inkSoft(), false);
+        g.text(font, Component.translatable("bubie.ui.chips"), BubieMenu.GRID_X + 72, BubieMenu.EQUIP_Y - 10, theme().inkSoft(), false);
+        g.text(font, Component.translatable("bubie.ui.energy"), BubieMenu.GRID_X, 124, theme().inkSoft(), false);
+        g.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, theme().inkSoft(), false);
         BubieEntity bubie = menu.bubie();
         if (bubie != null) {
             String pct = Math.round(bubie.energyFraction() * 100) + "%";
-            g.text(font, pct, BubieMenu.GRID_X + 162 - font.width(pct), 124, BubieUi.INK_SOFT, false);
+            g.text(font, pct, BubieMenu.GRID_X + 162 - font.width(pct), 124, theme().inkSoft(), false);
             int open = menu.openSlots();
             if (open < BubieEntity.STORAGE_SLOTS) {
                 int rowY = BubieMenu.GRID_Y + (open / 9) * 18 + 4;
                 Component lock = Component.translatable(bubie.drive().isEmpty() ? "bubie.ui.locked.no_drive" : "bubie.ui.locked");
-                g.text(font, lock, BubieMenu.GRID_X + (162 - font.width(lock)) / 2, rowY, BubieUi.CREAM_DEEP, false);
+                g.text(font, lock, BubieMenu.GRID_X + (162 - font.width(lock)) / 2, rowY, theme().inkMuted(), false);
             }
         }
         hits.clear();
@@ -231,7 +236,7 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
     }
 
     private void button(GuiGraphicsExtractor g, int x, int y, int w, int h, Component text, boolean active, Runnable action, Component tip) {
-        BubieUi.button(g, font, x, y, w, h, text, active, hover(x, y, w, h));
+        BubieUi.button(g, theme(), font, x, y, w, h, text, active, hover(x, y, w, h));
         hits.add(new Hit(x, y, w, h, action, tip));
     }
 
@@ -250,7 +255,7 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
     }
 
     private void label(GuiGraphicsExtractor g, Component text, int x, int y) {
-        g.text(font, text, x, y, BubieUi.DIM, false);
+        g.text(font, text, x, y, theme().dim(), false);
     }
 
     private int paragraph(GuiGraphicsExtractor g, Component text, int x, int y, int color) {
@@ -263,7 +268,7 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
 
     /** A how-to at the bottom of a tab, left out when it would run past the panel. */
     private void helpIfFits(GuiGraphicsExtractor g, Component help, int x, int y) {
-        if (y + font.split(help, PANEL_W - 8).size() * 10 <= PANEL_Y + PANEL_H - 2) paragraph(g, help, x, y, BubieUi.DIM);
+        if (y + font.split(help, PANEL_W - 8).size() * 10 <= PANEL_Y + PANEL_H - 2) paragraph(g, help, x, y, theme().dim());
     }
 
     private void drawTabs(GuiGraphicsExtractor g) {
@@ -301,9 +306,9 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         JobType job = bubie.getJob();
         button(g, x, y, 14, 13, Component.literal("◀"), false, () -> send(BubieCommandPayload.SET_JOB, job.ordinal() - 1), tip("job"));
         button(g, x + w - 14, y, 14, 13, Component.literal("▶"), false, () -> send(BubieCommandPayload.SET_JOB, job.ordinal() + 1), tip("job"));
-        BubieUi.button(g, font, x + 15, y, w - 30, 13, Component.translatable(job.key()), true, false);
+        BubieUi.button(g, theme(), font, x + 15, y, w - 30, 13, Component.translatable(job.key()), true, false);
         y += 17;
-        y = paragraph(g, Component.translatable(job.descriptionKey()), x, y, BubieUi.AMBER_LIGHT);
+        y = paragraph(g, Component.translatable(job.descriptionKey()), x, y, theme().accentLight());
         y += 4;
         if (job == JobType.DIGGER) {
             int half = (w - 2) / 2;
@@ -335,15 +340,15 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         label(g, Component.translatable("bubie.ui.area"), x, y);
         y += 10;
         if (marked != null) {
-            g.text(font, marked.describe(), x, y, BubieUi.AMBER, false);
+            g.text(font, marked.describe(), x, y, theme().accent(), false);
             y += 10;
-            g.text(font, Component.translatable("bubie.ui.area_max", maxAreaSide()), x, y, BubieUi.DIM, false);
+            g.text(font, Component.translatable("bubie.ui.area_max", maxAreaSide()), x, y, theme().dim(), false);
             y += 14;
         } else if (bubie.getWorkCenter() != null) {
             // no marked area: it works around its chest or station, as far as the radius
             int r = bubie.getWorkRadius();
             g.text(font, Component.translatable(bubie.getChest() != null ? "bubie.ui.around_chest" : "bubie.ui.around_home"),
-                    x, y, BubieUi.AMBER, false);
+                    x, y, theme().accent(), false);
             y += 11;
             // changing it shows the new area in the world right away
             Component radiusTip = tip("radius", Math.max(2, Math.min(60, (maxAreaSide() - 1) / 2)));
@@ -357,27 +362,27 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
             }, radiusTip);
             tipArea(x + 14, y, w - 28, 13, radiusTip);
             Component radius = Component.translatable("bubie.ui.radius", r);
-            g.text(font, radius, x + (w - font.width(radius)) / 2, y + 3, BubieUi.AMBER_LIGHT, false);
+            g.text(font, radius, x + (w - font.width(radius)) / 2, y + 3, theme().accentLight(), false);
             y += 16;
             if (bubie.getJob() == JobType.QUARRY || bubie.getJob() == JobType.DIGGER) {
-                y = paragraph(g, Component.translatable("bubie.ui.pit_in_front"), x, y, BubieUi.DIM);
+                y = paragraph(g, Component.translatable("bubie.ui.pit_in_front"), x, y, theme().dim());
                 y += 2;
             }
         } else {
-            g.text(font, Component.translatable("bubie.ui.none"), x, y, BubieUi.AMBER_DARK, false);
+            g.text(font, Component.translatable("bubie.ui.none"), x, y, theme().accentDark(), false);
             y += 24;
         }
         label(g, Component.translatable("bubie.ui.chest"), x, y);
         y += 10;
         BlockPos chest = bubie.getChest();
         g.text(font, chest == null ? Component.translatable("bubie.ui.chest_none") : pos(chest), x, y,
-                chest == null ? BubieUi.AMBER_DARK : BubieUi.AMBER, false);
+                chest == null ? theme().accentDark() : theme().accent(), false);
         y += 14;
         label(g, Component.translatable("bubie.ui.home"), x, y);
         y += 10;
         BlockPos home = bubie.getHome();
         g.text(font, home == null ? Component.translatable("bubie.ui.none") : pos(home), x, y,
-                home == null ? BubieUi.AMBER_DARK : BubieUi.AMBER, false);
+                home == null ? theme().accentDark() : theme().accent(), false);
         y += 16;
         button(g, x, y, w, 13, Component.translatable("bubie.ui.show"), false, () -> preview(bubie), tip("show"));
         y += 15;
@@ -409,26 +414,26 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         Status status = bubie.getStatus();
         // with nothing to do, say what its job is looking for and where, instead of the plain "nothing to do"
         Component text = status == Status.NOTHING_TO_DO ? idleReason(bubie) : bubie.statusText();
-        y = paragraph(g, text, x, y, status.problem ? BubieUi.RED : BubieUi.AMBER_LIGHT);
-        if (status.problem) y = paragraph(g, Component.translatable(status.key() + ".help"), x, y, BubieUi.DIM);
+        y = paragraph(g, text, x, y, status.problem ? BubieUi.RED : theme().accentLight());
+        if (status.problem) y = paragraph(g, Component.translatable(status.key() + ".help"), x, y, theme().dim());
         if (bubie.getJob() == JobType.BUILDER && bubie.getBuildTotal() > 0) {
             int total = bubie.getBuildTotal(), placed = total - bubie.getBuildLeft();
             y += 6;
             label(g, Component.translatable("bubie.ui.build", placed, total), x, y);
             y += 10;
-            BubieUi.bar(g, x + 1, y, w - 2, 5, placed / (float) total, BubieUi.AMBER);
+            BubieUi.bar(g, theme(), x + 1, y, w - 2, 5, placed / (float) total, theme().accent());
             y += 7;
         }
         y += 6;
         label(g, Component.translatable("bubie.ui.energy"), x, y);
         y += 10;
-        BubieUi.bar(g, x + 1, y, w - 2, 5, bubie.energyFraction(), BubieUi.AMBER);
+        BubieUi.bar(g, theme(), x + 1, y, w - 2, 5, bubie.energyFraction(), theme().accent());
         y += 9;
-        g.text(font, bubie.getEnergy() / 20 / 60 + " min", x, y, BubieUi.AMBER, false);
+        g.text(font, bubie.getEnergy() / 20 / 60 + " min", x, y, theme().accent(), false);
         y += 13;
         label(g, Component.translatable("bubie.ui.health"), x, y);
         y += 10;
-        BubieUi.bar(g, x + 1, y, w - 2, 5, bubie.getHealth() / bubie.getMaxHealth(), BubieUi.GREEN);
+        BubieUi.bar(g, theme(), x + 1, y, w - 2, 5, bubie.getHealth() / bubie.getMaxHealth(), BubieUi.GREEN);
         y += 11;
         label(g, Component.translatable("bubie.ui.chips"), x, y);
         y += 10;
@@ -438,11 +443,11 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
             if (n == 0) continue;
             any = true;
             Component name = Component.translatable("item.bubie." + chip.id()).append(n > 1 ? " ×" + n : "");
-            g.text(font, name, x, y, BubieUi.AMBER, false);
+            g.text(font, name, x, y, theme().accent(), false);
             tipArea(x, y - 1, font.width(name), 10, Component.translatable("item.bubie." + chip.id() + ".desc"));
             y += 10;
         }
-        if (!any) g.text(font, Component.translatable("bubie.ui.none"), x, y, BubieUi.AMBER_DARK, false);
+        if (!any) g.text(font, Component.translatable("bubie.ui.none"), x, y, theme().accentDark(), false);
     }
 
     /** Why a Bubie with nothing to do is waiting: what its job looks for, and where. */
@@ -461,11 +466,11 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         y += 10;
         // one line, so the disc slot below stays put
         if (track.isNone()) {
-            g.text(font, Component.translatable("bubie.ui.dj.stopped"), x, y, BubieUi.AMBER_DARK, false);
+            g.text(font, Component.translatable("bubie.ui.dj.stopped"), x, y, theme().accentDark(), false);
         } else {
             String title = "♪ " + track.title();
             if (font.width(title) > w) title = font.plainSubstrByWidth(title, w - font.width("…")) + "…";
-            g.text(font, title, x, y, BubieUi.AMBER_LIGHT, false);
+            g.text(font, title, x, y, theme().accentLight(), false);
         }
         y += 14;
         button(g, x, y, w, 13, Component.literal(track.isNone() ? "▶" : "■"), !track.isNone(),
@@ -476,10 +481,10 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         y += 10;
         button(g, x, y, 13, 11, Component.literal("-"), false, () -> send(BubieCommandPayload.DJ_VOLUME, Math.max(0, volume - 10)));
         button(g, x + w - 13, y, 13, 11, Component.literal("+"), false, () -> send(BubieCommandPayload.DJ_VOLUME, Math.min(100, volume + 10)));
-        BubieUi.bar(g, x + 16, y + 3, w - 32, 5, volume / 100F, BubieUi.AMBER);
-        // the disc slot itself is a menu slot at DISC_X, DISC_Y (its frame is drawn in renderBg)
+        BubieUi.bar(g, theme(), x + 16, y + 3, w - 32, 5, volume / 100F, theme().accent());
+        // the disc slot itself is a menu slot at DISC_X, DISC_Y (its frame is drawn in extractBackground)
         y = BubieMenu.DISC_Y;
-        g.text(font, Component.translatable("bubie.ui.dj.disc"), BubieMenu.DISC_X + 22, y + 5, BubieUi.DIM, false);
+        g.text(font, Component.translatable("bubie.ui.dj.disc"), BubieMenu.DISC_X + 22, y + 5, theme().dim(), false);
         y += 22;
         helpIfFits(g, Component.translatable("bubie.ui.dj.help"), x, y);
     }

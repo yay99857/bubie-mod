@@ -45,6 +45,8 @@ public final class ShotDirector {
 
     private static final List<Step> steps = new ArrayList<>();
     private static int index = -1, timer;
+    /** The Bubie whose menu and editor the last shots show. */
+    private static BubieEntity shotBubie;
 
     private ShotDirector() {
     }
@@ -122,11 +124,14 @@ public final class ShotDirector {
         // portrait: three Bubies by the camera
         BubieEntity a = spawn(p, -1, 0, 0);
         a.setMode(Mode.STAY);
+        a.setLook(new com.bubie.entity.Look(0, 0, 0, 0, 0, com.bubie.entity.Outfit.SANTA.ordinal()));
         BubieEntity b = spawn(p, 0, 0, 0);
+        shotBubie = b; // the one the menu shots use
         b.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_PICKAXE));
         b.setMode(Mode.STAY);
         b.setMode(Mode.FOLLOW);
         BubieEntity c = spawn(p, 1, 0, 0);
+        c.setLook(new com.bubie.entity.Look(7, 0, 0, 0, 0, com.bubie.entity.Outfit.ELF.ordinal()));
         c.showMood(Face.HAPPY, 100000);
 
         // lumberjack: a few oaks to the east
@@ -156,7 +161,8 @@ public final class ShotDirector {
         com.bubie.entity.Look[] looks = {
                 new com.bubie.entity.Look(1, 3, 2, 6, 1), new com.bubie.entity.Look(4, 10, 3, 7, 7),
                 new com.bubie.entity.Look(2, 4, 7, 2, 8), new com.bubie.entity.Look(0, 0, 0, 0, 0),
-                new com.bubie.entity.Look(7, 5, 6, 3, 4), new com.bubie.entity.Look(6, 7, 0, 1, 2),
+                new com.bubie.entity.Look(7, 5, 6, 3, 4, com.bubie.entity.Outfit.SANTA.ordinal()),
+                new com.bubie.entity.Look(4, 10, 3, 7, 7, com.bubie.entity.Outfit.ELF.ordinal()),
                 new com.bubie.entity.Look(3, 2, 4, 14, 5)};
         for (int i = 0; i < looks.length; i++) {
             BubieEntity d = spawn(p, -6 + i * 2, -20, 0);
@@ -281,6 +287,8 @@ public final class ShotDirector {
         add(60, () -> shot("portrait"));
         add(5, () -> server(p -> look(p, cx + 2.6, g + 0.6, cz + 2.4, cx + 0.5, g + 0.5, cz + 0.5)));
         add(60, () -> shot("portrait_side"));
+        add(5, () -> server(p -> look(p, cx + 0.5, g + 0.45, cz + 3.2, cx + 0.5, g + 0.7, cz + 0.5)));
+        add(50, () -> shot("christmas"));
         // at work
         add(5, () -> server(p -> look(p, cx + 6, g + 2.5, cz + 7, cx + 11, g + 1, cz + 1)));
         add(120, () -> shot("lumberjack"));
@@ -355,6 +363,65 @@ public final class ShotDirector {
         add(80, () -> shot("night"));
         add(10, () -> server(p -> look(p, cx + 0.5, g + 0.9, cz - 14.5, cx + 0.5, g + 0.5, cz - 19.5)));
         add(60, () -> shot("lineup_night"));
+        // Christmas outfits up close: Santa (ivory) and Elf (charcoal), front, side and back
+        add(20, () -> {
+            BubieUi.hideHud(mc, true);
+            server(p -> {
+                cmd(p, "time set 6000");
+                BubieEntity santa = spawn(p, 30, -30, 0);
+                santa.setLook(new com.bubie.entity.Look(0, 0, 0, 0, 0, com.bubie.entity.Outfit.SANTA.ordinal()));
+                santa.setMode(Mode.STAY);
+                santa.setNoAi(true);
+                BubieEntity elf = spawn(p, 32, -30, 0);
+                elf.setLook(new com.bubie.entity.Look(7, 0, 0, 0, 0, com.bubie.entity.Outfit.ELF.ordinal()));
+                elf.setMode(Mode.STAY);
+                elf.setNoAi(true);
+            });
+        });
+        add(20, () -> server(p -> look(p, cx + 31.0, g + 0.2, cz - 27.6, cx + 31.0, g + 0.55, cz - 30.0)));
+        add(40, () -> shot("xmas_front"));
+        add(10, () -> server(p -> look(p, cx + 34.0, g + 0.2, cz - 27.4, cx + 31.0, g + 0.55, cz - 30.0)));
+        add(40, () -> shot("xmas_side"));
+        add(10, () -> server(p -> look(p, cx + 31.0, g + 0.2, cz - 32.4, cx + 31.0, g + 0.5, cz - 30.0)));
+        add(40, () -> shot("xmas_back"));
+        // the window follows the casing: pink menu, charcoal menu, charcoal outfit editor, pink editor
+        add(10, () -> BubieUi.hideHud(mc, false));
+        add(10, () -> server(p -> {
+            if (shotBubie != null) shotBubie.setLook(new com.bubie.entity.Look(1, 9, 2, 6, 1));
+        }));
+        // open the menu directly on the client: the screen is the same one the server opens on interaction
+        add(20, () -> {
+            if (mc.player != null && shotBubie != null && mc.level.getEntity(shotBubie.getId()) instanceof BubieEntity b) {
+                mc.gui.setScreen(new BubieScreen(new com.bubie.menu.BubieMenu(0, mc.player.getInventory(), b),
+                        mc.player.getInventory(), b.getDisplayName()));
+            }
+        });
+        add(60, () -> shot("menu_pink"));
+        add(10, () -> server(p -> {
+            if (shotBubie != null) shotBubie.setLook(new com.bubie.entity.Look(7, 1, 0, 3, 4));
+        }));
+        add(40, () -> shot("menu_charcoal"));
+        add(10, () -> {
+            var parent = mc.gui.screen();
+            if (shotBubie != null) {
+                LookScreen editor = new LookScreen(parent, shotBubie);
+                mc.gui.setScreen(editor);
+                editor.selectTab(1);
+                editor.setLook(new com.bubie.entity.Look(7, 5, 6, 3, 4, com.bubie.entity.Outfit.SANTA.ordinal()));
+            }
+        });
+        add(80, () -> shot("editor_outfits"));
+        add(10, () -> {
+            if (mc.gui.screen() instanceof LookScreen editor) {
+                editor.selectTab(0);
+                editor.setLook(new com.bubie.entity.Look(1, 9, 2, 6, 1));
+            }
+        });
+        add(60, () -> shot("editor_pink"));
+        add(10, () -> {
+            if (mc.gui.screen() != null) mc.gui.screen().onClose();
+        });
+        add(10, () -> mc.gui.setScreen(null));
         add(20, () -> LOG.info("shots done"));
         add(20, () -> Minecraft.getInstance().stop());
     }

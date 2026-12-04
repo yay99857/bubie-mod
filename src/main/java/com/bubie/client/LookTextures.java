@@ -3,6 +3,7 @@ package com.bubie.client;
 import com.bubie.Bubie;
 import com.bubie.entity.Face;
 import com.bubie.entity.Look;
+import com.bubie.entity.Outfit;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
@@ -57,7 +58,7 @@ public final class LookTextures {
     }
 
     public static Identifier body(Look look) {
-        String key = "body_" + look.shell() + "_" + look.cloth() + "_" + look.glow();
+        String key = "body_" + look.shell() + "_" + look.cloth() + "_" + look.outfit();
         return CACHE.computeIfAbsent(key, k -> {
             NativeImage base = source(BASE);
             if (base == null) return BASE;
@@ -65,13 +66,11 @@ public final class LookTextures {
             img.copyFrom(base);
             int[] shell = Look.SHELLS.get(look.shell()).ramp();
             int[] cloth = Look.CLOTHS.get(look.cloth()).ramp();
-            int[] glow = Look.GLOWS.get(look.glow()).ramp();
             Map<Integer, Integer> swap = new HashMap<>();
             for (int i = 0; i < SHELL_KEYS.length; i++) swap.put(SHELL_KEYS[i], shell[i]);
             swap.put(LIMB_KEYS[0], shell[1]);
             swap.put(LIMB_KEYS[1], shell[2]);
             for (int i = 0; i < CLOTH_KEYS.length; i++) swap.put(CLOTH_KEYS[i], cloth[i]);
-            for (int i = 0; i < GLOW_KEYS.length; i++) swap.put(GLOW_KEYS[i], glow[i]);
             for (int y = 0; y < img.getHeight(); y++) {
                 for (int x = 0; x < img.getWidth(); x++) {
                     int abgr = net.minecraft.util.ARGB.toABGR(img.getPixel(x, y));
@@ -80,8 +79,34 @@ public final class LookTextures {
                     if (to != null) img.setPixelABGR(x, y, abgr(to, abgr >>> 24));
                 }
             }
+            Outfit outfit = look.outfitType();
+            if (outfit != Outfit.NONE) over(img, source(outfit.bodyTexture()));
             return register(k, img);
         });
+    }
+
+    /** Alpha-composites an outfit overlay over the body: transparent overlay pixels keep the Bubie's skin. */
+    private static void over(NativeImage dst, NativeImage src) {
+        if (src == null) return;
+        for (int y = 0; y < Math.min(dst.getHeight(), src.getHeight()); y++) {
+            for (int x = 0; x < Math.min(dst.getWidth(), src.getWidth()); x++) {
+                int over = net.minecraft.util.ARGB.toABGR(src.getPixel(x, y));
+                int sa = over >>> 24;
+                if (sa == 0) continue;
+                int under = net.minecraft.util.ARGB.toABGR(dst.getPixel(x, y));
+                int da = under >>> 24;
+                if (sa == 255 || da == 0) {
+                    dst.setPixelABGR(x, y, over);
+                    continue;
+                }
+                int outA = sa + da * (255 - sa) / 255;
+                int sr = rgb(over), ur = rgb(under);
+                int r = ((sr >> 16 & 0xFF) * sa + (ur >> 16 & 0xFF) * da * (255 - sa) / 255) / outA;
+                int g = ((sr >> 8 & 0xFF) * sa + (ur >> 8 & 0xFF) * da * (255 - sa) / 255) / outA;
+                int b = ((sr & 0xFF) * sa + (ur & 0xFF) * da * (255 - sa) / 255) / outA;
+                dst.setPixelABGR(x, y, abgr(r << 16 | g << 8 | b, outA));
+            }
+        }
     }
 
     public static Identifier face(Look look, Face face, boolean blink) {
