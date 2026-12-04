@@ -43,7 +43,8 @@ public class LookScreen extends Screen {
     private int left, top;
     private int tab;
     private int outfitScroll, outfitMaxScroll;
-    private float yaw = -25.0F;
+    private static final float DEFAULT_YAW = -25.0F;
+    private float yaw = DEFAULT_YAW;
     private boolean dragging;
     private double lastX;
     private long spinPause;
@@ -63,6 +64,10 @@ public class LookScreen extends Screen {
     }
 
     private void set(Look next) {
+        if (next.outfit() != look.outfit()) {
+            yaw = DEFAULT_YAW;
+            spinPause = 0;
+        }
         look = next;
         bubie.previewLook = next;
     }
@@ -80,7 +85,7 @@ public class LookScreen extends Screen {
 
     @Override
     public void removed() {
-        if (minecraft.screen != this) bubie.previewLook = null;
+        bubie.previewLook = null;
     }
 
     private void save() {
