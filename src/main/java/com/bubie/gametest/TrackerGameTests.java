@@ -122,4 +122,26 @@ public class TrackerGameTests {
         bubie.discard();
         helper.succeed();
     }
+
+    /** A Station remembered from another world is not its home here: the Bubie never walks to those coordinates. */
+    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 40)
+    public static void stationFromAnotherDimensionIsNotHome(GameTestHelper helper) {
+        BubieGameTests.floor(helper, Blocks.STONE);
+        helper.setBlock(STATION, Bubie.STATION.get());
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(4, 1, 4));
+        bubie.setHome(helper.absolutePos(STATION));
+        helper.assertTrue(bubie.isHomeInThisDimension(), "its own Station is in this world");
+        net.minecraft.nbt.CompoundTag saved = new net.minecraft.nbt.CompoundTag();
+        bubie.writeBubieData(saved);
+        // carried to the Nether, the same coordinates are not its Station any more
+        saved.putString("HomeDim", "minecraft:the_nether");
+        BubieEntity moved = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(10, 1, 10));
+        moved.readBubieData(saved);
+        helper.assertTrue(!moved.isHomeInThisDimension(), "a Station of another world is not its home here");
+        // a save from before HomeDim existed still loads, and counts as this world
+        saved.remove("HomeDim");
+        moved.readBubieData(saved);
+        helper.assertTrue(moved.isHomeInThisDimension(), "an old save with no HomeDim is this world");
+        helper.succeed();
+    }
 }

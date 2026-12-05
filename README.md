@@ -71,12 +71,12 @@ chão da base.
 | **Coletor** | Junta todos os itens do chão na área |
 | **Construtor** (com o mod Base Blueprint) | Configure uma Planta de Base (forma, tamanho, material) e clique no Bubie com ela, onde a base deve ficar: ele constrói bloco por bloco, de baixo para cima, pegando os blocos no baú dele. A porta fica virada para você. Sem material, mostra "Esperando material" (com o bloco e quantos faltam) e continua quando o baú recebe mais, então outro Bubie (um Lenhador ou uma Pedreira) pode abastecer o mesmo baú enquanto ele constrói. O menu e o Jade mostram o progresso (blocos feitos / total). Com a Base Blueprint 1.4.0+, escolha **Quem constrói: Bubie** no menu da planta e clique num bloco: a prévia âmbar mostra onde, e o seu Bubie mais próximo constrói ali. O que ainda falta aparece no mundo como **blocos fantasma**: mire num deles para ver qual bloco vai ali e coloque você mesmo para ajudar, que o Bubie desconta do que falta (`buildGhosts` no `config/bubie-client.toml` desliga) |
 | **Guarda** | Enfrenta os monstros que entram na área (ou em volta da Estação) com a arma do slot de ferramenta e junta o que eles largam. Não foge, não descansa à noite e deixa os creepers em paz (acertar um de perto só faz ele explodir na base) |
-| **Entregador** | Esvazia os baús, funis e saídas de fornalha da área no baú dele (a fornalha fica com o combustível). Se o baú dele é o de um Construtor, leva só o que a planta ainda precisa |
+| **Entregador** | Dois modos. **Recolher** (padrão): esvazia os baús, funis e saídas de fornalha da área no baú dele (a fornalha fica com o combustível). Se o baú dele é o de um Construtor, leva só o que a planta ainda precisa. **Organizar** faz o contrário, como um Golem de Cobre com Quadros de Item: tira do baú dele e guarda cada item no baú que tem um Quadro pedindo aquele item, senão num que já tenha o item, senão num vazio |
 
 Sem área marcada, o Lenhador, o Fazendeiro e o Coletor trabalham em volta da Estação (raio 8).
 
 Vários Bubies na mesma área dividem o trabalho: cada um reserva o bloco (ou, no Lenhador, a árvore inteira) em que está
-trabalhando, e os outros vão para outro. Um Bubie que fica 15 s sem conseguir andar (num buraco, atrás de uma porta)
+trabalhando, e os outros vão para outro. Ele abre portas de madeira sozinho (e fecha depois de passar) e desvia de fogo e lava; uma ferramenta gasta é trocada por outra no baú antes de desistir. Um Bubie que fica 15 s sem conseguir andar (num buraco, atrás de uma porta)
 se teleporta para perto do destino, se a config permitir, ou para e mostra **Preso**.
 
 Desempenho: 12 Bubies escavando ao mesmo tempo custam cerca de 2 ms por tick do servidor (de 50 ms), medido pelo
@@ -190,7 +190,7 @@ O plano do mod está em [docs/PLANO.md](docs/PLANO.md).
 - **Bubie the DJ**: plays the music discs in its storage and .mp3/.ogg links for everyone nearby; equalizer face, dance, notes, and Bubies nearby dance along.
 
 ### 1.2.0
-- **Courier** job; Bubies share the work (claimed targets); a stuck Bubie teleports or says so; Builder progress in the menu and Jade.
+- **Courier** job with a **Sort** mode (Item Frame filing, Copper Golem style); Bubies share the work (claimed targets); a stuck Bubie teleports or says so; Builder progress in the menu and Jade.
 
 ### 1.1.0
 - **Builder** job with Base Blueprint; FE batteries in the fuel slot.

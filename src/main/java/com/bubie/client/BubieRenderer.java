@@ -93,13 +93,17 @@ public class BubieRenderer extends MobRenderer<BubieEntity, BubieModel> {
         public void render(PoseStack pose, MultiBufferSource buffers, int light, BubieEntity bubie, float limbSwing,
                            float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
             ItemStack stack = bubie.getMainHandItem();
+            // the tool wins; with an empty hand it shows what it is carrying (Courier, Collector, Builder)
+            boolean carried = stack.isEmpty();
+            if (carried) stack = bubie.getCarriedPreview();
             if (stack.isEmpty()) return;
             pose.pushPose();
             getParentModel().translateToHand(HumanoidArm.RIGHT, pose);
             pose.translate(0.0F, 0.2F, 0.0F);
             pose.mulPose(Axis.XP.rotationDegrees(-90.0F));
             pose.mulPose(Axis.YP.rotationDegrees(180.0F));
-            pose.scale(0.62F, 0.62F, 0.62F);
+            float scale = carried ? 0.5F : 0.62F;
+            pose.scale(scale, scale, scale);
             pose.translate(-1.0F / 16.0F, 0.05F, -0.12F);
             items.renderItem(bubie, stack, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, false, pose, buffers, light);
             pose.popPose();

@@ -2,16 +2,21 @@ package com.bubie.gametest;
 
 import com.bubie.entity.BubieEntity;
 import com.bubie.entity.JobType;
+import com.bubie.entity.Mode;
+import com.bubie.entity.WorkArea;
 import net.minecraft.core.BlockPos;
 import com.bubie.Bubie;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -82,8 +87,7 @@ public class AccessGameTests {
         });
     }
 
-    /** Scars opened to reach a job are saved with the entity and still closed after a save/load cycle. */
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 3600)
+    /** Scars opened to reach a job are saved with the entity and still closed after a save/load cycle. */    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 3600)
     public static void scarsSurviveEntitySaveAndLoad(GameTestHelper helper) {
         BubieGameTests.floor(helper, Blocks.GRASS_BLOCK);
         fill(helper, 0, 1, 10, 15, 5, 15, Blocks.STONE);
@@ -117,6 +121,61 @@ public class AccessGameTests {
             int left = holes(helper, 0, 1, 10, 15, 5, 15, java.util.Set.of());
             helper.assertTrue(left == 0, left + " scars still open after reload; " + active[0].getStatus() + " at "
                     + helper.relativePos(active[0].blockPosition()));
+        });
+    }
+
+    /**
+     * A closed oak door in a cobblestone room between the Bubie and its chest: it opens it, walks in, deposits, and the
+     * door is shut again behind it. (Cobblestone, so it cannot just dig its own way in.)
+     */
+    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 2400)
+    public static void bubieOpensWoodenDoorToDeposit(GameTestHelper helper) {
+        BubieGameTests.floor(helper, Blocks.BEDROCK); // nothing to dig: the way in is the door
+        // a 5x5 room of cobblestone from x 6..10, z 11..15, hollow inside (x 7..9, y 1..2, z 12..14)
+        for (int x = 6; x <= 10; x++) {
+            for (int z = 11; z <= 15; z++) {
+                for (int y = 1; y <= 3; y++) {
+                    boolean inside = x >= 7 && x <= 9 && z >= 12 && z <= 14 && y <= 2;
+                    boolean doorway = x == 8 && z == 11 && y <= 2;
+                    if (inside || doorway) continue;
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.COBBLESTONE);
+                }
+            }
+        }
+        BlockPos door = new BlockPos(8, 1, 11);
+        BlockState lower = Blocks.OAK_DOOR.defaultBlockState()
+                .setValue(DoorBlock.FACING, Direction.NORTH)
+                .setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER)
+                .setValue(DoorBlock.OPEN, false);
+        helper.setBlock(door, lower);
+        helper.setBlock(door.above(), lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+
+        BlockPos chest = new BlockPos(8, 1, 14); // deep enough that it has to walk in, not deposit from the doorway
+        helper.setBlock(chest, Blocks.CHEST);
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(8, 1, 6));
+        bubie.setEnergy(40000);
+        bubie.setJob(JobType.COLLECTOR);
+        bubie.setChest(helper.absolutePos(chest));
+        bubie.setArea(WorkArea.of(helper.absolutePos(new BlockPos(1, 1, 1)), helper.absolutePos(new BlockPos(14, 6, 15))));
+        bubie.insert(new ItemStack(Items.OAK_LOG, 4));
+        bubie.setMode(Mode.WORK);
+
+        boolean[] opened = {false};
+        int[] ticksAfterDeposit = {-1};
+        helper.succeedWhen(() -> {
+            if (helper.getBlockState(door).getValue(DoorBlock.OPEN)) opened[0] = true;
+            helper.assertTrue(opened[0], "the Bubie opens the door to get in; " + bubie.getStatus() + " at "
+                    + helper.relativePos(bubie.blockPosition()));
+            int logs = BubieGameTests.inChestAt(helper, chest, Items.OAK_LOG);
+            if (logs < 4) {
+                helper.assertTrue(false, "logs in the chest, it has " + logs + "; " + bubie.getStatus() + " at "
+                        + helper.relativePos(bubie.blockPosition()));
+            }
+            if (ticksAfterDeposit[0] < 0) ticksAfterDeposit[0] = 0;
+            else ticksAfterDeposit[0]++;
+            if (ticksAfterDeposit[0] > 80) {
+                helper.assertTrue(!helper.getBlockState(door).getValue(DoorBlock.OPEN), "the door is closed again behind it");
+            }
         });
     }
 }

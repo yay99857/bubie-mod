@@ -2,6 +2,7 @@ package com.bubie.client;
 
 import com.bubie.BubieConfig;
 import com.bubie.entity.BubieEntity;
+import com.bubie.entity.CourierMode;
 import com.bubie.entity.DigFilter;
 import com.bubie.entity.Dj;
 import com.bubie.entity.JobType;
@@ -332,6 +333,16 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
                 button(g, x, y, w, 13, Component.translatable(m.key()), bubie.getMineMode() == m,
                         () -> send(BubieCommandPayload.SET_MINE_MODE, m.ordinal()));
                 y += 15;
+            }
+        } else if (job == JobType.COURIER) {
+            // Gather / Sort, side by side like the Digger's filters
+            int half = (w - 2) / 2;
+            CourierMode[] modes = CourierMode.values();
+            for (int i = 0; i < modes.length; i++) {
+                CourierMode m = modes[i];
+                button(g, x + (i % 2) * (half + 2), y + (i / 2) * 15, half, 13, Component.translatable(m.key()),
+                        bubie.getCourierMode() == m, () -> send(BubieCommandPayload.SET_COURIER_MODE, m.ordinal()),
+                        Component.translatable(m.tipKey()));
             }
         }
     }

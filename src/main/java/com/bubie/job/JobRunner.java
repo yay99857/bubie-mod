@@ -3,6 +3,7 @@ package com.bubie.job;
 import com.bubie.BubieConfig;
 import com.bubie.compat.BlueprintCompat;
 import com.bubie.entity.BubieEntity;
+import com.bubie.entity.CourierMode;
 import com.bubie.entity.Face;
 import com.bubie.entity.JobType;
 import com.bubie.entity.MineMode;
@@ -50,7 +51,7 @@ public class JobRunner {
     /** Returned by {@link Job#next} when there is no work right now. */
     public static final BlockPos NOTHING = new BlockPos(Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE);
 
-    private enum State { SEEK, MOVE, WORK, DEPOSIT, FETCH, RETURN, RESTORE, IDLE }
+    private enum State { SEEK, MOVE, WORK, DEPOSIT, FETCH, FETCH_TOOL, RETURN, RESTORE, IDLE }
 
     private final BubieEntity bubie;
     private State state = State.SEEK;
@@ -60,6 +61,7 @@ public class JobRunner {
     private WorkArea jobArea;
     private JobType jobType;
     private MineMode jobMineMode;
+    private CourierMode jobCourierMode;
     private int jobFilter;
 
     @Nullable
@@ -82,6 +84,21 @@ public class JobRunner {
     private long closeChestAt = -1;
     @Nullable
     private BlockPos chestToClose;
+
+    // a worn tool it went to swap at its chest
+    private long lastToolFetch = Long.MIN_VALUE / 2;
+    @Nullable
+    private BlockState toolWantedState;
+    @Nullable
+    private Status toolWhy;
+
+    // pathfinding backoff: retries get further apart when there is no way at all
+    private int pathInterval = 10;
+    private long nextPathTick;
+    @Nullable
+    private BlockPos lastPathGoal;
+    private int movePathInterval = 20;
+    private long nextMovePathTick;
 
     /** Makes a way where none is (dig a step, cut stairs, bridge a gap) and closes it again afterwards. */
     private final Access access;
@@ -114,6 +131,18 @@ public class JobRunner {
         scanner.reset();
         finishedAnnounced = false;
         idleUntil = 0;
+        toolWantedState = null;
+        toolWhy = null;
+        resetPaths();
+    }
+
+    /** Forgets any path it was waiting to plan again. */
+    private void resetPaths() {
+        pathInterval = 10;
+        nextPathTick = 0;
+        lastPathGoal = null;
+        movePathInterval = 20;
+        nextMovePathTick = 0;
     }
 
     /** Another goal (fleeing, resting) took over: drop the current step but remember the job. */
@@ -206,12 +235,13 @@ public class JobRunner {
             return;
         }
         if (job == null || !area.equals(jobArea) || jobType != bubie.getJob() || jobMineMode != bubie.getMineMode()
-                || jobFilter != bubie.getDigFilter()) {
+                || jobFilter != bubie.getDigFilter() || jobCourierMode != bubie.getCourierMode()) {
             reset();
             job = buildJob(area);
             jobArea = area;
             jobType = bubie.getJob();
             jobMineMode = bubie.getMineMode();
+            jobCourierMode = bubie.getCourierMode();
             jobFilter = bubie.getDigFilter();
             scanner.start(area);
         }
@@ -231,6 +261,7 @@ public class JobRunner {
             case WORK -> work();
             case DEPOSIT -> deposit();
             case FETCH -> fetch();
+            case FETCH_TOOL -> fetchTool();
             case RETURN -> goBack();
             case RESTORE -> restore();
         }
@@ -246,6 +277,7 @@ public class JobRunner {
         state = next;
         stateTicks = 0;
         wayFails = 0;
+        resetPaths();
     }
 
     private void rest(Status status, int ticks) {
@@ -268,7 +300,7 @@ public class JobRunner {
      */
     private void watchStuck() {
         // fighting means standing still a lot: that is not being stuck
-        boolean walking = enemy == null && (state == State.MOVE || state == State.DEPOSIT || state == State.FETCH);
+        boolean walking = enemy == null && (state == State.MOVE || state == State.DEPOSIT || state == State.FETCH || state == State.FETCH_TOOL);
         // making a way (digging a step, filling a floor) means standing still too: that is not being stuck either
         if (!walking || access.busy()) {
             stuckChecks = 0;
@@ -326,12 +358,16 @@ public class JobRunner {
                 return;
             }
         }
-        if (!bubie.hasFreeSlot() && depositableItems()) {
+        // A sorting Courier handles its own trips: its chest is the source to take from, never a place to dump back.
+        boolean sorting = job instanceof CourierJob courier && courier.isSorting();
+        if (!sorting && !bubie.hasFreeSlot() && depositableItems()) {
             startDeposit(true);
             return;
         }
         if (job.collectsItems()) {
-            ItemEntity item = nearestLooseItem();
+            // carrying wood already: only the drops right next to it, not a trip across the area for a stick
+            double reach = job instanceof LumberJob && bubie.hasStoredItems() ? 8.0 : Double.MAX_VALUE;
+            ItemEntity item = nearestLooseItem(reach * reach);
             if (item != null) {
                 itemTarget = item;
                 target = null;
@@ -347,6 +383,11 @@ public class JobRunner {
             return; // still scanning
         }
         if (next == NOTHING) {
+            if (sorting) {
+                // a Sorter with a full load and nowhere to put it: say so instead of walking in circles
+                rest(bubie.hasStoredItems() ? Status.CHEST_FULL : Status.NOTHING_TO_DO, 100);
+                return;
+            }
             if (bubie.hasStoredItems() && resolveDeposit() != null && depositableItems()) {
                 startDeposit(false);
                 return;
@@ -398,11 +439,12 @@ public class JobRunner {
     }
 
     @Nullable
-    private ItemEntity nearestLooseItem() {
+    private ItemEntity nearestLooseItem(double maxDistanceSqr) {
         ItemEntity best = null;
-        double bestDist = Double.MAX_VALUE;
+        double bestDist = maxDistanceSqr;
         for (ItemEntity item : level().getEntitiesOfClass(ItemEntity.class, jobArea.box().inflate(1.0, 2.0, 1.0))) {
             if (!item.isAlive() || item.hasPickUpDelay() || skippedItems.contains(item.getId())) continue;
+            if (outOfReachDrop(item)) continue;
             double d = item.distanceToSqr(bubie);
             if (d < bestDist) {
                 bestDist = d;
@@ -410,6 +452,21 @@ public class JobRunner {
             }
         }
         return best;
+    }
+
+    /**
+     * A drop still high above the ground (a canopy letting go as the tree comes down) is not worth a climb: it falls
+     * on its own and is picked up then.
+     */
+    private boolean outOfReachDrop(ItemEntity item) {
+        if (item.getY() - bubie.getY() > 2.2) return true;
+        if (item.onGround()) return false;
+        BlockPos below = item.blockPosition().below();
+        for (int i = 0; i < 2; i++) {
+            if (!level().getBlockState(below).getCollisionShape(level(), below).isEmpty()) return false;
+            below = below.below();
+        }
+        return true;
     }
 
     /** Scans the area a slice at a time for the job's targets; picks the nearest found one. */
@@ -489,8 +546,11 @@ public class JobRunner {
             if (stateTicks > 400 + access.stepsTaken(target) * 40) fail(target, 1200);
             return;
         }
-        if (stateTicks == 1 || (stateTicks % 20 == 0 && bubie.getNavigation().isDone())) {
+        if ((stateTicks == 1 || bubie.getNavigation().isDone()) && now() >= nextMovePathTick) {
             Path path = bubie.getNavigation().createPath(target, 2);
+            // a path that only gets part of the way is normal; no path at all asks again later and later (up to 3 s)
+            movePathInterval = path != null && path.canReach() ? 20 : Math.min(60, movePathInterval + 20);
+            nextMovePathTick = now() + movePathInterval;
             if (path != null && !path.canReach() && !endsNear(path, target) && !endsHere(path)) {
                 // part of the way can be walked: walk it, then see
                 moveFails = 0;
@@ -585,6 +645,8 @@ public class JobRunner {
             boolean usable = !own.isEmpty() && !worn;
             if (state.requiresCorrectToolForDrops() && (!usable || !own.isCorrectToolForDrops(state))) {
                 Status why = worn ? Status.TOOL_LOW : Status.NO_TOOL;
+                // first try the chest for a better one; only when there is none does it wait for the owner
+                if (tryFetchTool(state, why)) return;
                 fail(target, 600);
                 // Jobs that must dig everything wait for a tool; the others skip this block.
                 if (job.layered() || job instanceof MinerJob) rest(why, 100);
@@ -749,11 +811,23 @@ public class JobRunner {
 
     /** Heads for a container; when no path leads there, makes a way (a step at a time). */
     private void walkOrDig(BlockPos pos) {
-        if (stateTicks % 10 != 1) return;
+        long now = now();
+        if (!pos.equals(lastPathGoal)) {
+            lastPathGoal = pos.immutable();
+            pathInterval = 10;
+            nextPathTick = 0;
+        }
+        if (now < nextPathTick) return;
         if (access.following(pos)) {
             // already on a way it planned: keep to it
-            if (access.step(level(), pos, job, 2.5, false)) wayFails = 0;
-            else wayFails++;
+            if (access.step(level(), pos, job, 2.5, false)) {
+                wayFails = 0;
+                pathInterval = 10;
+                nextPathTick = now + pathInterval;
+            } else {
+                wayFails++;
+                backOff(now);
+            }
             return;
         }
         Path path = bubie.getNavigation().createPath(pos, 1);
@@ -761,10 +835,32 @@ public class JobRunner {
                 && path.getEndNode().asBlockPos().distSqr(pos) <= 4)) {
             bubie.getNavigation().moveTo(path, 1.1);
             wayFails = 0;
+            pathInterval = 10;
+            nextPathTick = now + pathInterval;
             return;
         }
-        if (access.step(level(), pos, job, 2.5, false)) wayFails = 0;
-        else wayFails++;
+        if (access.step(level(), pos, job, 2.5, false)) {
+            wayFails = 0;
+            pathInterval = 10;
+            nextPathTick = now + pathInterval;
+        } else {
+            wayFails++;
+            backOff(now);
+        }
+    }
+
+    /**
+     * No way at all this time: ask again later, and later still (10, 20, 40, 80...), so a wall between a Bubie and
+     * its chest is not re-planned every half second by every Bubie that has one.
+     */
+    private void backOff(long now) {
+        pathInterval = Math.min(80, pathInterval * 2);
+        nextPathTick = now + pathInterval;
+    }
+
+    /** For the backoff GameTest: how many ticks it waits between attempts to plan a way. */
+    public int pathIntervalTicks() {
+        return pathInterval;
     }
 
     /** Times in a row it could neither walk toward where it is going nor make a way there. */
@@ -875,6 +971,85 @@ public class JobRunner {
         setState(State.SEEK);
     }
 
+    // ------------------------------------------------------------------ FETCH TOOL
+
+    /**
+     * A block needs a tool the Bubie does not have (or its tool is worn out): head for the chest to swap it, instead
+     * of standing there asking the owner. True when the trip started.
+     */
+    private boolean tryFetchTool(BlockState wanted, Status why) {
+        if (now() - lastToolFetch < 200) return false; // just tried: don't run back and forth every block
+        BlockPos pos = resolveDeposit();
+        if (pos == null) return false;
+        lastToolFetch = now();
+        depositPos = pos;
+        toolWantedState = wanted;
+        toolWhy = why;
+        clearCrack();
+        target = null;
+        bubie.getNavigation().stop();
+        bubie.setStatus(Status.FETCHING);
+        setState(State.FETCH_TOOL);
+        return true;
+    }
+
+    /** At the chest: takes a tool that breaks the block it gave up on, and leaves the worn one behind. */
+    private void fetchTool() {
+        bubie.setStatus(Status.FETCHING);
+        if (depositPos == null || toolWantedState == null) {
+            toolWantedState = null;
+            setState(State.SEEK);
+            return;
+        }
+        if (!approach(depositPos)) return;
+        IItemHandler source = handler(depositPos);
+        if (source == null) {
+            toolWantedState = null;
+            rest(Status.NO_CHEST, 100);
+            return;
+        }
+        int slot = findTool(source, toolWantedState);
+        if (slot < 0) {
+            // nothing in the chest fits: show why and wait a while instead of fetching again at every block
+            Status why = toolWhy != null ? toolWhy : Status.NO_TOOL;
+            toolWantedState = null;
+            rest(why, 200);
+            return;
+        }
+        ItemStack fresh = source.extractItem(slot, 1, false);
+        if (fresh.isEmpty()) {
+            toolWantedState = null;
+            rest(Status.NO_TOOL, 200);
+            return;
+        }
+        ItemStack old = bubie.getTool().copy();
+        bubie.setItemSlot(EquipmentSlot.MAINHAND, fresh);
+        if (!old.isEmpty()) {
+            ItemStack rest = ItemHandlerHelper.insertItemStacked(source, old, false);
+            if (!rest.isEmpty()) {
+                ItemStack back = bubie.insert(rest);
+                if (!back.isEmpty()) bubie.spawnAtLocation(back);
+            }
+        }
+        openChestLid(depositPos);
+        bubie.showMood(Face.HAPPY, 30);
+        toolWantedState = null;
+        setState(State.SEEK);
+    }
+
+    /** The chest slot with a tool that breaks this block and still has life in it; -1 if there is none. */
+    private int findTool(IItemHandler source, BlockState wanted) {
+        for (int slot = 0; slot < source.getSlots(); slot++) {
+            ItemStack stack = source.getStackInSlot(slot);
+            if (stack.isEmpty() || !stack.isCorrectToolForDrops(wanted)) continue;
+            if (stack.isDamageableItem() && stack.getMaxDamage() - stack.getDamageValue() <= 2) continue;
+            if (BlockBreaker.outOfEnergy(stack)) continue;
+            if (source.extractItem(slot, 1, true).isEmpty()) continue;
+            return slot;
+        }
+        return -1;
+    }
+
     // ------------------------------------------------------------------ DEPOSIT
 
     @Nullable
@@ -882,7 +1057,8 @@ public class JobRunner {
         BlockPos chest = bubie.getChest();
         if (chest != null && level().isLoaded(chest) && handler(chest) != null) return chest;
         BlockPos home = bubie.getHome();
-        if (home != null && level().isLoaded(home) && handler(home) != null) return home;
+        // a home Station in another world is not a place it can walk to
+        if (home != null && bubie.isHomeInThisDimension() && level().isLoaded(home) && handler(home) != null) return home;
         return null;
     }
 
