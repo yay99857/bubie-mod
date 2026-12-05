@@ -81,7 +81,10 @@ public class PackCompatGameTests {
         var menu = new com.bubie.menu.BubieMenu(1, player.getInventory(), bubie);
         player.containerMenu = menu;
         try {
-            // 1.4.0 added the comparator, so accept both signatures
+            // 1.4.0 added a comparator, and it really sorts with it: null falls back to natural ordering and blows up
+            // (ItemStack is not Comparable), so hand it a stable order by item id
+            java.util.Comparator<ItemStack> byId = java.util.Comparator.comparing(
+                    stack -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
             Class<?> sorting = Class.forName("invtweaks.util.Sorting");
             try {
                 sorting.getMethod("executeSort",
@@ -89,7 +92,7 @@ public class PackCompatGameTests {
                                 boolean.class,
                                 String.class,
                                 java.util.Comparator.class)
-                        .invoke(null, player, false, "com.bubie.client.BubieScreen", null);
+                        .invoke(null, player, false, "com.bubie.client.BubieScreen", byId);
             } catch (NoSuchMethodException oldVersion) {
                 sorting.getMethod("executeSort",
                                 net.minecraft.world.entity.player.Player.class,
