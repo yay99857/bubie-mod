@@ -1,36 +1,64 @@
 package com.bubie.client;
 
+import com.bubie.Bubie;
 import com.bubie.entity.BubieEntity;
+import com.bubie.entity.JobType;
+import com.bubie.entity.Look;
 import com.bubie.entity.Outfit;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
 
 /**
- * Draws the 3D pieces of the worn outfit. The empty head/torso of the outfit model copy the pose of the animated
- * Bubie model, so hats sit on the monitor and collars on the body through every pose, and the face screen below
- * is never covered.
+ * Draws the 3D pieces of the worn outfit, or with no outfit on, the hat of the Bubie's job. The empty head/torso of
+ * those models copy the pose of the animated Bubie model, so hats sit on the monitor and collars on the body through
+ * every pose, and the face screen below is never covered. A chosen outfit always wins over the job hat (the two would
+ * clip), and the look editor can turn the job hat off.
  */
 public class OutfitLayer extends RenderLayer<BubieEntity, BubieModel> {
+    /** Every profession hat lives in this one atlas (tools/gen_textures.py). */
+    private static final ResourceLocation JOB_HATS = Bubie.id("textures/entity/outfit/job_hats.png");
     private final BubieOutfitModel model;
+    private final BubieJobHatModel hats;
 
-    public OutfitLayer(RenderLayerParent<BubieEntity, BubieModel> parent, BubieOutfitModel model) {
+    public OutfitLayer(RenderLayerParent<BubieEntity, BubieModel> parent, BubieOutfitModel model, BubieJobHatModel hats) {
         super(parent);
         this.model = model;
+        this.hats = hats;
     }
 
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, BubieEntity bubie, float limbSwing,
                        float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-        Outfit outfit = bubie.getLook().outfitType();
-        if (bubie.isInvisible() || outfit == Outfit.NONE) return;
-        model.setup(bubie, limbSwingAmount, ageInTicks);
-        model.head().copyFrom(getParentModel().head());
-        model.torso().copyFrom(getParentModel().torso());
-        model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(outfit.texture3d())),
-                light, OverlayTexture.NO_OVERLAY);
+        if (bubie.isInvisible()) return;
+        Look look = bubie.getLook();
+        Outfit outfit = look.outfitType();
+        if (outfit != Outfit.NONE) {
+            model.setup(bubie, limbSwingAmount, ageInTicks);
+            model.head().copyFrom(getParentModel().head());
+            model.torso().copyFrom(getParentModel().torso());
+            model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(outfit.texture3d())),
+                    light, OverlayTexture.NO_OVERLAY);
+            return;
+        }
+        JobType job = bubie.getJob();
+        if (look.hideJobHat() || !BubieJobHatModel.hasHat(job)) return;
+        hats.setup(job);
+        hats.head().copyFrom(getParentModel().head());
+        // the hat flashes red with the Bubie when it is hit (a Dummy is hit a lot)
+        int overlay = LivingEntityRenderer.getOverlayCoords(bubie, 0.0F);
+        hats.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(JOB_HATS)), light, overlay);
+        if (job == JobType.MINER) {
+            // the head lamp is lit: drawn again at full brightness, so it shines in a dark tunnel
+            hats.lampOnly();
+            hats.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(JOB_HATS)),
+                    LightTexture.FULL_BRIGHT, overlay);
+        }
     }
 }

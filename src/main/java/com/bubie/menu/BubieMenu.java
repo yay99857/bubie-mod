@@ -2,10 +2,13 @@ package com.bubie.menu;
 
 import com.bubie.Bubie;
 import com.bubie.entity.BubieEntity;
+import com.bubie.entity.JobType;
 import com.bubie.item.ChipItem;
 import com.bubie.item.ChipType;
 import com.bubie.item.DriveItem;
+import com.bubie.network.DummyLogPayload;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -14,6 +17,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 
@@ -35,6 +40,9 @@ public class BubieMenu extends AbstractContainerMenu {
 
     @Nullable
     private final BubieEntity bubie;
+    private final Player player;
+    /** The Dummy log version this player last got. */
+    private int sentLog = -1;
 
     public BubieMenu(int id, Inventory inventory, BubieEntity bubie) {
         this(id, inventory, bubie, bubie.storage(), new ToolContainer(bubie), bubie.extra(), bubie.disc(), bubie.drive());
@@ -51,6 +59,7 @@ public class BubieMenu extends AbstractContainerMenu {
                       Container disc, Container drive) {
         super(Bubie.BUBIE_MENU.get(), id);
         this.bubie = bubie;
+        this.player = inventory.player;
         for (int i = 0; i < BubieEntity.STORAGE_SLOTS; i++) {
             final int index = i;
             addSlot(new Slot(storage, i, GRID_X + (i % 9) * 18, GRID_Y + (i / 9) * 18) {
@@ -134,6 +143,17 @@ public class BubieMenu extends AbstractContainerMenu {
 
     public int openSlots() {
         return bubie == null ? BubieEntity.BASE_STORAGE : bubie.getUnlockedSlots();
+    }
+
+    /** A Dummy's hits go to the screen as they come (only when the log changed). */
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (bubie == null || bubie.getJob() != JobType.DUMMY || !(player instanceof ServerPlayer server)) return;
+        int version = bubie.damageLog().version();
+        if (version == sentLog) return;
+        sentLog = version;
+        PacketDistributor.sendToPlayer(server, new DummyLogPayload(bubie.getId(), bubie.damageLog().hits()));
     }
 
     @Override

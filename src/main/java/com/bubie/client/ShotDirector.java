@@ -251,6 +251,78 @@ public final class ShotDirector {
         steps.add(new Step(wait, r));
     }
 
+    /** -PhatShots: the profession hats and the Dummy's log only. */
+    private static final boolean HATS_ONLY = System.getProperty("bubie.hatshots") != null;
+    private static final JobType[] HAT_JOBS = {JobType.FARMER, JobType.RANCHER, JobType.MINER, JobType.BUILDER,
+            JobType.LUMBERJACK, JobType.COURIER, JobType.GUARD, JobType.DIGGER};
+
+    private static void hatScene(ServerPlayer p) {
+        for (int i = 0; i < HAT_JOBS.length; i++) {
+            BubieEntity b = spawn(p, i * 2, 0, 0);
+            b.setJob(HAT_JOBS[i]);
+            b.setMode(Mode.STAY);
+            b.setNoAi(true);
+        }
+        BubieEntity dummy = spawn(p, 0, 6, 0);
+        dummy.setJob(JobType.DUMMY);
+        dummy.setMode(Mode.WORK);
+    }
+
+    private static BubieEntity bubieAt(ServerPlayer p, int x, int z) {
+        return p.serverLevel().getEntitiesOfClass(BubieEntity.class, new AABB(at(x, 0, z)).inflate(0.8)).stream().findFirst().orElse(null);
+    }
+
+    private static void hatSteps(Minecraft mc) {
+        add(200, () -> server(ShotDirector::flatten));
+        add(40, () -> server(ShotDirector::hatScene));
+        add(20, () -> mc.options.hideGui = true);
+        double mid = (HAT_JOBS.length - 1) + 0.5;
+        add(20, () -> server(p -> look(p, cx + mid, g + 1.2, cz + 7.5, cx + mid, g + 0.6, cz + 0.5)));
+        add(60, () -> shot("hats_row"));
+        for (int i = 0; i < HAT_JOBS.length; i++) {
+            int dx = i * 2;
+            String name = HAT_JOBS[i].name().toLowerCase();
+            // cx/cz are only known once the first step found the plains: read them when the step runs
+            add(5, () -> server(p -> look(p, cx + dx + 1.4, g + 0.55, cz + 2.3, cx + dx + 0.5, g + 0.7, cz + 0.5)));
+            add(25, () -> shot("hat_" + name));
+        }
+        // the miner's lamp at night
+        add(5, () -> server(p -> cmd(p, "time set 18000")));
+        add(5, () -> server(p -> look(p, cx + 4.5 + 0.9, g + 0.55, cz + 2.3, cx + 4.5, g + 0.7, cz + 0.5)));
+        add(40, () -> shot("hat_miner_night"));
+        add(5, () -> server(p -> cmd(p, "time set 6000")));
+        // a few hits on the Dummy, then its log in the Job tab
+        add(5, () -> mc.options.hideGui = false);
+        add(5, () -> server(p -> {
+            look(p, cx + 0.5, g, cz + 7.6, cx + 0.5, g + 0.6, cz + 6.5);
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+        }));
+        for (int i = 0; i < 6; i++) {
+            add(14, () -> server(p -> {
+                BubieEntity d = bubieAt(p, 0, 6);
+                if (d == null) return;
+                p.attack(d);
+            }));
+        }
+        add(3, () -> shot("dummy_hit"));
+        add(10, () -> server(p -> {
+            BubieEntity d = bubieAt(p, 0, 6);
+            if (d != null) d.hurt(p.damageSources().arrow(null, p), 6.0F);
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        }));
+        add(10, () -> server(p -> {
+            BubieEntity d = bubieAt(p, 0, 6);
+            if (d != null) d.interact(p, InteractionHand.MAIN_HAND);
+        }));
+        add(20, () -> BubieScreen.selectTab(1));
+        add(20, () -> shot("menu_dummy"));
+        add(5, () -> mc.setScreen(null));
+        add(20, () -> LOG.info("hat shots done"));
+        add(20, () -> Minecraft.getInstance().stop());
+    }
+
     /** -PdjShots: the DJ scene only. */
     private static final boolean DJ_ONLY = System.getProperty("bubie.djshots") != null;
 
@@ -314,6 +386,10 @@ public final class ShotDirector {
         }));
         if (DJ_ONLY) {
             djSteps(mc);
+            return;
+        }
+        if (HATS_ONLY) {
+            hatSteps(mc);
             return;
         }
         add(200, () -> server(ShotDirector::flatten));
