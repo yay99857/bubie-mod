@@ -177,6 +177,11 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         return energy;
     }
 
+    /** Energy, capacity, fuel already burnt and charging, as the Station's screens show them. */
+    public ContainerData data() {
+        return data;
+    }
+
     public static void serverTick(Level level, BlockPos pos, BlockState state, StationBlockEntity be) {
         ServerLevel server = (ServerLevel) level;
         boolean wantChunks = BubieConfig.STATION_LOADS_CHUNKS.get();

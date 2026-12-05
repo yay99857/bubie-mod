@@ -10,6 +10,8 @@ import com.bubie.item.ChipType;
 import com.bubie.item.ClipboardItem;
 import com.bubie.menu.BubieMenu;
 import com.bubie.menu.StationMenu;
+import com.bubie.menu.WirelessChunks;
+import com.bubie.menu.WirelessFuelMenu;
 import com.bubie.network.BubieCommandPayload;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -31,6 +33,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -93,6 +96,9 @@ public class Bubie {
             () -> IMenuTypeExtension.create(BubieMenu::fromNetwork));
     public static final Supplier<MenuType<StationMenu>> STATION_MENU = MENUS.register("bubie_station",
             () -> IMenuTypeExtension.create(StationMenu::fromNetwork));
+    /** The Station's fuel slot, opened from the Wireless Station however far away it is. */
+    public static final Supplier<MenuType<WirelessFuelMenu>> WIRELESS_FUEL_MENU = MENUS.register("wireless_fuel",
+            () -> IMenuTypeExtension.create(WirelessFuelMenu::fromNetwork));
 
     public static final Supplier<CreativeModeTab> TAB = TABS.register("bubie", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.bubie"))
@@ -132,6 +138,8 @@ public class Bubie {
                         com.bubie.network.RenamePayload::handle)
                 .playToServer(com.bubie.network.TrackerRequestPayload.TYPE, com.bubie.network.TrackerRequestPayload.STREAM_CODEC,
                         com.bubie.network.TrackerRequestPayload::handle)
+                .playToServer(com.bubie.network.WirelessFuelPayload.TYPE, com.bubie.network.WirelessFuelPayload.STREAM_CODEC,
+                        com.bubie.network.WirelessFuelPayload::handle)
                 .playToClient(com.bubie.network.StationBubiesPayload.TYPE, com.bubie.network.StationBubiesPayload.STREAM_CODEC,
                         com.bubie.network.StationBubiesPayload::handle)
                 .playToServer(com.bubie.network.BubieInfoRequestPayload.TYPE, com.bubie.network.BubieInfoRequestPayload.STREAM_CODEC,
@@ -139,6 +147,8 @@ public class Bubie {
                 .playToClient(com.bubie.network.BubieInfoPayload.TYPE, com.bubie.network.BubieInfoPayload.STREAM_CODEC,
                         com.bubie.network.BubieInfoPayload::handle));
         modBus.addListener(StationChunks::register);
+        modBus.addListener(WirelessChunks::register);
+        NeoForge.EVENT_BUS.addListener(WirelessChunks::onLogout);
         // Base Blueprint 1.3.0+: a blueprint asks for a helper ("Built by: Bubie" in its menu)
         if (com.bubie.compat.BlueprintCompat.loaded() && classExists("com.baseblueprint.api.HelperBuildEvent")) {
             com.bubie.compat.BlueprintHelper.register();
