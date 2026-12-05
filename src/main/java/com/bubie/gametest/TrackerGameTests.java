@@ -87,6 +87,52 @@ public class TrackerGameTests {
         helper.succeed();
     }
 
+    /** The Wireless Station opens its Station's fuel slot from afar: redstone goes in, coal does not, storage stays out of reach. */
+    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 40)
+    public static void wirelessStationRefuelsItsStation(GameTestHelper helper) {
+        BubieGameTests.floor(helper, Blocks.STONE);
+        helper.setBlock(STATION, Bubie.STATION.get());
+        BlockPos station = helper.absolutePos(STATION);
+        com.bubie.block.StationBlockEntity be = helper.getBlockEntity(STATION);
+        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "FuelTester"));
+        ItemStack handheld = new ItemStack(Bubie.WIRELESS_STATION.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, handheld);
+        player.setShiftKeyDown(true);
+        handheld.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(station), Direction.UP, station, false)));
+        player.setShiftKeyDown(false);
+
+        helper.assertTrue(com.bubie.network.WirelessFuelPayload.open(player), "a linked handheld opens its Station's fuel");
+        helper.assertTrue(com.bubie.menu.WirelessChunks.holding(player), "and keeps the Station's chunk loaded meanwhile");
+
+        com.bubie.menu.WirelessFuelMenu menu = new com.bubie.menu.WirelessFuelMenu(1, player.getInventory(), helper.getLevel(), be);
+        helper.assertTrue(menu.slots.size() == 1 + 36, "the fuel slot and the player's inventory, no storage; got " + menu.slots.size());
+        int firstRow = com.bubie.menu.WirelessFuelMenu.PLAYER; // inventory slot 9 (slot 0 is the hand holding the handheld)
+        player.getInventory().setItem(9, new ItemStack(net.minecraft.world.item.Items.REDSTONE, 5));
+        menu.quickMoveStack(player, firstRow);
+        ItemStack fuel = be.items().getStackInSlot(com.bubie.block.StationBlockEntity.FUEL);
+        helper.assertTrue(fuel.is(net.minecraft.world.item.Items.REDSTONE) && fuel.getCount() == 5,
+                "shift-clicked redstone lands in the Station's fuel slot, got " + fuel);
+        player.getInventory().setItem(10, new ItemStack(net.minecraft.world.item.Items.COAL, 3));
+        menu.quickMoveStack(player, firstRow + 1);
+        helper.assertTrue(player.getInventory().getItem(10).getCount() == 3, "coal is not Station fuel: it stays with the player");
+        helper.assertTrue(menu.stillValid(player), "open while the linked handheld is in hand");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        helper.assertTrue(!menu.stillValid(player), "put the handheld away and the menu closes");
+        menu.removed(player);
+        helper.assertTrue(!com.bubie.menu.WirelessChunks.holding(player), "closing lets go of the Station's chunk");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, handheld);
+        helper.setBlock(STATION, Blocks.AIR);
+        helper.assertTrue(!com.bubie.network.WirelessFuelPayload.open(player), "no Station there any more: nothing opens");
+        helper.assertTrue(!com.bubie.menu.WirelessChunks.holding(player), "and no chunk is kept loaded for it");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.getInventory().clearContent();
+        helper.succeed();
+    }
+
     /** Putting redstone in a Station fills its internal FE battery without any tech mods and charges a nearby Bubie. */
     @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 200)
     public static void stationChargesFromRedstoneWithoutTechMods(GameTestHelper helper) {

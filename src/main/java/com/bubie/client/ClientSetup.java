@@ -53,5 +53,6 @@ public final class ClientSetup {
     static void screens(RegisterMenuScreensEvent event) {
         event.register(Bubie.BUBIE_MENU.get(), BubieScreen::new);
         event.register(Bubie.STATION_MENU.get(), StationScreen::new);
+        event.register(Bubie.WIRELESS_FUEL_MENU.get(), WirelessFuelScreen::new);
     }
 }

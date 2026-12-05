@@ -3,6 +3,7 @@ package com.bubie.client;
 import com.bubie.item.WirelessStationItem;
 import com.bubie.network.StationBubiesPayload;
 import com.bubie.network.TrackerRequestPayload;
+import com.bubie.network.WirelessFuelPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -121,11 +122,14 @@ public class TrackerScreen extends Screen {
             g.fill(gx + i * 8, fy + 4, gx + i * 8 + 5, fy + 6, BubieUi.CREAM_DEEP);
             g.fill(gx + i * 8, fy + 6, gx + i * 8 + 5, fy + 7, BubieUi.CREAM_HI);
         }
-        int bx = left + W - PAD - 20;
-        g.fill(bx, fy + 5, bx + 6, fy + 10, BubieUi.OUTLINE);
-        g.fill(bx + 1, fy + 6, bx + 5, fy + 9, BubieUi.RED);
-        g.fill(bx + 10, fy + 2, bx + 16, fy + 7, BubieUi.OUTLINE);
-        g.fill(bx + 11, fy + 3, bx + 15, fy + 6, BubieUi.AMBER);
+        // Fuel: the linked Station's fuel slot, to refuel it from here
+        boolean overFuel = overFuel(mouseX, mouseY);
+        BubieUi.button(g, font, fuelX(), fuelY(), fuelW(), FUEL_H, Component.translatable("bubie.ui.wireless_fuel.button"),
+                false, overFuel);
+        if (overFuel) {
+            g.renderTooltip(font, font.split(Component.translatable("bubie.ui.wireless_fuel.tip"), 170), mouseX, mouseY);
+            return;
+        }
 
         // Tooltips over hovered action buttons
         for (TrackerList.RowHit hit : infoHits) {
@@ -141,8 +145,31 @@ public class TrackerScreen extends Screen {
         }
     }
 
+    private static final int FUEL_H = 13;
+
+    private int fuelW() {
+        return font.width(Component.translatable("bubie.ui.wireless_fuel.button")) + 12;
+    }
+
+    private int fuelX() {
+        return left + W - PAD - fuelW();
+    }
+
+    private int fuelY() {
+        return top + H - FOOTER + 1;
+    }
+
+    private boolean overFuel(double mx, double my) {
+        return mx >= fuelX() && mx < fuelX() + fuelW() && my >= fuelY() && my < fuelY() + FUEL_H;
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && overFuel(mouseX, mouseY)) {
+            playClick();
+            PacketDistributor.sendToServer(new WirelessFuelPayload());
+            return true;
+        }
         if (button == 0) {
             for (TrackerList.RowHit hit : infoHits) {
                 if (!hit.contains(mouseX, mouseY)) continue;
