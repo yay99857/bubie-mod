@@ -250,10 +250,11 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
     }
 
     /**
-     * A button in the mode row: three of them share the panel's width, so a longer word (Trabalhar, Trabajar) is
-     * shrunk to fit instead of running over its neighbours.
+     * A narrow button (the tab row, the mode row): the frame fills the width it is given and the label is shrunk just
+     * enough to fit inside it, so a longer word (Trabalhar, Trabajar) never runs over its neighbours.
      */
-    private void modeButton(GuiGraphics g, int x, int y, int w, int h, Component label, boolean active, Runnable action, Component tip) {
+    private void fittedButton(GuiGraphics g, int x, int y, int w, int h, Component label, boolean active, Runnable action,
+                              @Nullable Component tip) {
         boolean hover = hover(x, y, w, h);
         BubieUi.button(g, theme(), font, x, y, w, h, Component.empty(), active, hover);
         int tw = font.width(label);
@@ -299,22 +300,26 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
     }
 
     private void drawTabs(GuiGraphics g) {
-        // tabs as wide as their labels, sharing what is left
+        // Tabs as wide as their labels plus a little air. Four words are wider than the panel in some languages, so
+        // the whole row is shrunk together instead of letting the labels touch: same padding everywhere.
         Tab[] tabs = Tab.values();
-        Component[] labels = new Component[tabs.length];
+        int n = tabs.length, gap = 1, pad = 4;
+        Component[] labels = new Component[n];
         int text = 0;
-        for (int i = 0; i < tabs.length; i++) {
+        for (int i = 0; i < n; i++) {
             labels[i] = Component.translatable("bubie.ui.tab." + tabs[i].name().toLowerCase());
             text += font.width(labels[i]);
         }
-        int space = PANEL_W - 6 - (tabs.length - 1), extra = Math.max(0, space - text) / tabs.length;
-        int x = PANEL_X + 3;
-        for (int i = 0; i < tabs.length; i++) {
+        int avail = PANEL_W - 6 - (n - 1) * gap;
+        int needed = text + n * pad * 2;
+        float scale = Math.min(1.0F, avail / (float) needed);
+        int x = PANEL_X + 3, left = avail;
+        for (int i = 0; i < n; i++) {
             Tab t = tabs[i];
-            int w = font.width(labels[i]) + extra;
-            if (i == tabs.length - 1) w = PANEL_X + 3 + space + (tabs.length - 1) - x;
-            button(g, x, PANEL_Y + 4, w, 13, labels[i], tab == t, () -> tab = t);
-            x += w + 1;
+            int w = i == n - 1 ? left : Math.max(12, Math.round((font.width(labels[i]) + pad * 2) * scale));
+            left -= w;
+            fittedButton(g, x, PANEL_Y + 4, w, 13, labels[i], tab == t, () -> tab = t, null);
+            x += w + gap;
         }
     }
 
@@ -448,7 +453,7 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         for (int i = 0; i < modes.length; i++) {
             Mode mode = modes[i];
             int bx = x + i * (bw + 1);
-            modeButton(g, bx, y, i == modes.length - 1 ? x + w - bx : bw, 13, Component.translatable(mode.key()),
+            fittedButton(g, bx, y, i == modes.length - 1 ? x + w - bx : bw, 13, Component.translatable(mode.key()),
                     bubie.getMode() == mode, () -> send(BubieCommandPayload.SET_MODE, mode.ordinal()),
                     tip("mode." + mode.name().toLowerCase()));
         }
