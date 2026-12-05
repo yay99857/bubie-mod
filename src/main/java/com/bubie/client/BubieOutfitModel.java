@@ -24,6 +24,7 @@ public class BubieOutfitModel extends HierarchicalModel<BubieEntity> {
 
     private final ModelPart root, head, torso;
     private final ModelPart santaHat, santaPompom, elfHat, elfBell, elfCollar;
+    private final ModelPart maidBand, maidFrillLeft, maidFrillRight;
 
     public BubieOutfitModel(ModelPart root) {
         this.root = root;
@@ -34,6 +35,9 @@ public class BubieOutfitModel extends HierarchicalModel<BubieEntity> {
         elfHat = head.getChild("elf_hat");
         elfBell = elfHat.getChild("tip").getChild("bell");
         elfCollar = torso.getChild("elf_collar");
+        maidBand = head.getChild("maid_band");
+        maidFrillLeft = maidBand.getChild("frill_left");
+        maidFrillRight = maidBand.getChild("frill_right");
     }
 
     public static LayerDefinition createLayer() {
@@ -74,6 +78,15 @@ public class BubieOutfitModel extends HierarchicalModel<BubieEntity> {
                 CubeListBuilder.create().texOffs(0, 38).addBox(-1.0F, -1.0F, -1.0F, 2, 2, 2),
                 PartPose.offset(0.0F, -3.0F, 0.0F));
 
+        // Maid: a white ribbon band around the top of the monitor and two frills on its back corners.
+        PartDefinition maid = head.addOrReplaceChild("maid_band", CubeListBuilder.create(), PartPose.ZERO);
+        maid.addOrReplaceChild("band",
+                CubeListBuilder.create().texOffs(0, 0).addBox(-6.5F, -9.5F, -4.5F, 13, 2, 9), PartPose.ZERO);
+        maid.addOrReplaceChild("frill_left",
+                CubeListBuilder.create().texOffs(0, 12).addBox(-6.0F, -11.5F, 1.0F, 3, 2, 3), PartPose.ZERO);
+        maid.addOrReplaceChild("frill_right",
+                CubeListBuilder.create().texOffs(20, 12).addBox(3.0F, -11.5F, 1.0F, 3, 2, 3), PartPose.ZERO);
+
         // The elf's collar sits on the top of the torso, a thin lip slightly wider than the body.
         torso.addOrReplaceChild("elf_collar",
                 CubeListBuilder.create().texOffs(0, 44).addBox(-3.5F, -4.5F, -2.5F, 7, 1, 5), PartPose.ZERO);
@@ -97,6 +110,7 @@ public class BubieOutfitModel extends HierarchicalModel<BubieEntity> {
         santaHat.visible = outfit == Outfit.SANTA;
         elfHat.visible = outfit == Outfit.ELF;
         elfCollar.visible = outfit == Outfit.ELF;
+        maidBand.visible = outfit == Outfit.MAID;
         float walk = Math.min(1.0F, limbSwingAmount * 1.4F);
         float sway = Mth.sin(ageInTicks * 0.12F) * 0.07F + Mth.cos(ageInTicks * 0.40F) * 0.05F * walk;
         if (outfit == Outfit.SANTA) {
@@ -105,6 +119,9 @@ public class BubieOutfitModel extends HierarchicalModel<BubieEntity> {
         } else if (outfit == Outfit.ELF) {
             elfBell.zRot = -sway;
             elfBell.xRot = sway * 0.6F;
+        } else if (outfit == Outfit.MAID) {
+            maidFrillLeft.zRot = sway;
+            maidFrillRight.zRot = -sway;
         }
     }
 

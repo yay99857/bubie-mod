@@ -427,4 +427,117 @@ public class BubieGameTests {
         helper.succeedWhen(() -> helper.assertTrue(inChest(helper, Items.OAK_LOG) >= 4,
                 "4 logs deposited despite unreachable tree; status=" + bubie.getStatus() + ", carrying=" + bubie.count(Items.OAK_LOG)));
     }
+
+    /** Every outfit is its own set in the editor, and its two textures are really shipped with the mod. */
+    @GameTest(template = FIELD, timeoutTicks = 20)
+    public static void outfitsShipTheirTextures(GameTestHelper helper) {
+        ClassLoader resources = com.bubie.Bubie.class.getClassLoader();
+        for (com.bubie.entity.Outfit outfit : com.bubie.entity.Outfit.values()) {
+            if (outfit == com.bubie.entity.Outfit.NONE) continue;
+            helper.assertTrue(outfit.bodyTexture() != null && outfit.texture3d() != null, outfit + " names its textures");
+            for (String kind : new String[]{"_body.png", "_3d.png"}) {
+                String path = "assets/bubie/textures/entity/outfit/" + outfit.id() + kind;
+                helper.assertTrue(resources.getResource(path) != null, path + " ships with the mod");
+            }
+        }
+        // the maid arrived as a set of its own
+        helper.assertTrue(com.bubie.entity.Outfit.of(com.bubie.entity.OutfitSet.MAID).length == 1
+                        && com.bubie.entity.Outfit.of(com.bubie.entity.OutfitSet.MAID)[0] == com.bubie.entity.Outfit.MAID,
+                "the Maid outfit is its own set");
+        helper.succeed();
+    }
+
+
+    @GameTest(template = FIELD, timeoutTicks = 200)
+    public static void followModePlacesTorchInDarkness(GameTestHelper helper) {
+        floor(helper, Blocks.STONE);
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(7, 1, 7));
+        bubie.setEnergy(40000);
+        bubie.insert(new ItemStack(Items.TORCH, 4));
+        bubie.setMode(Mode.FOLLOW);
+        helper.assertTrue(com.bubie.entity.ai.FollowOwnerGoal.placeTorch(bubie, null), "a torch was placed");
+        helper.assertTrue(helper.getBlockState(new BlockPos(7, 1, 7)).is(Blocks.TORCH), "the torch stands at its feet");
+        helper.assertTrue(bubie.count(Items.TORCH) == 3, "one torch was spent, it has " + bubie.count(Items.TORCH));
+        helper.assertTrue(!com.bubie.entity.ai.FollowOwnerGoal.placeTorch(bubie, null),
+                "the spot it lit is skipped, not lit twice");
+        helper.assertTrue(bubie.count(Items.TORCH) == 3, "and no second torch was spent");
+        helper.succeed();
+    }
+
+
+    /** The deliver button walks a following Bubie home, unloads everything and leaves it following. */
+    @GameTest(template = FIELD, timeoutTicks = 1200)
+    public static void deliverHomeDepositsStorageAndReturnsToFollow(GameTestHelper helper) {
+        floor(helper, Blocks.STONE);
+        BlockPos station = new BlockPos(11, 1, 11);
+        helper.setBlock(station, Bubie.STATION.get());
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(4, 1, 4));
+        bubie.setEnergy(40000);
+        bubie.setHome(helper.absolutePos(station));
+        bubie.insert(new ItemStack(Items.OAK_LOG, 5));
+        bubie.setMode(Mode.FOLLOW);
+        helper.assertTrue(bubie.canDeliverHome(), "there is a Station and something to carry");
+        bubie.deliverLootHome(null);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!bubie.hasStoredItems(), "the storage was unloaded; " + bubie.getStatus()
+                    + " at " + helper.relativePos(bubie.blockPosition()));
+            com.bubie.block.StationBlockEntity be = (com.bubie.block.StationBlockEntity) helper.getBlockEntity(station);
+            int logs = 0;
+            for (int i = 0; i < com.bubie.block.StationBlockEntity.STORAGE; i++) {
+                ItemStack stack = be.items().getStackInSlot(i);
+                if (stack.is(Items.OAK_LOG)) logs += stack.getCount();
+            }
+            helper.assertTrue(logs == 5, "5 logs in the Station, found " + logs);
+            helper.assertTrue(bubie.getMode() == Mode.FOLLOW, "back to following, it is " + bubie.getMode());
+        });
+    }
+
+
+    /** The Rancher shears, milks and breeds, all with vanilla animals. */
+    @GameTest(template = FIELD, timeoutTicks = 2400)
+    public static void rancherShearsSheepMilksCowAndBreeds(GameTestHelper helper) {
+        floor(helper, Blocks.GRASS_BLOCK);
+        net.minecraft.world.entity.animal.Sheep sheep = helper.spawn(net.minecraft.world.entity.EntityType.SHEEP, new BlockPos(6, 1, 4));
+        net.minecraft.world.entity.animal.Cow cow = helper.spawn(net.minecraft.world.entity.EntityType.COW, new BlockPos(6, 1, 11));
+        net.minecraft.world.entity.animal.Pig pig1 = helper.spawn(net.minecraft.world.entity.EntityType.PIG, new BlockPos(12, 1, 4));
+        net.minecraft.world.entity.animal.Pig pig2 = helper.spawn(net.minecraft.world.entity.EntityType.PIG, new BlockPos(12, 1, 11));
+        // they stand still, so the Bubie always finds them and the test is about the job, not about wandering animals
+        for (net.minecraft.world.entity.Mob animal : java.util.List.of(sheep, cow, pig1, pig2)) {
+            animal.setNoAi(true);
+            animal.setPersistenceRequired();
+        }
+        helper.assertTrue(sheep.readyForShearing(), "a fresh sheep has wool");
+        BubieEntity bubie = bubie(helper, new BlockPos(8, 1, 7), JobType.RANCHER, new ItemStack(Items.SHEARS),
+                new BlockPos(1, 0, 1), new BlockPos(14, 4, 14));
+        bubie.insert(new ItemStack(Items.BUCKET));
+        bubie.insert(new ItemStack(Items.CARROT, 4));
+        // the courtship only lasts a minute, so remember it happened instead of demanding it at the end
+        boolean[] courted = {false};
+        helper.succeedWhen(() -> {
+            if (pig1.isInLove() || pig2.isInLove() || pig1.isBaby() || pig2.isBaby()) courted[0] = true;
+            helper.assertTrue(!sheep.readyForShearing(), "the sheep was sheared; " + bubie.getStatus()
+                    + " at " + helper.relativePos(bubie.blockPosition()));
+            helper.assertTrue(inChest(helper, Items.WHITE_WOOL) >= 1, "wool in the chest, it has "
+                    + inChest(helper, Items.WHITE_WOOL));
+            helper.assertTrue(inChest(helper, Items.MILK_BUCKET) >= 1, "milk in the chest, it has "
+                    + inChest(helper, Items.MILK_BUCKET) + "; " + bubie.getStatus());
+            helper.assertTrue(courted[0], "the pigs were fed and are courting");
+        });
+    }
+
+
+    /** How many torches stand in a box around a spot. */
+    private static int countTorches(GameTestHelper helper, BlockPos around, int r) {
+        int n = 0;
+        for (int x = -r; x <= r; x++) {
+            for (int y = -2; y <= 2; y++) {
+                for (int z = -r; z <= r; z++) {
+                    BlockPos p = around.offset(x, y, z);
+                    if (p.getX() < 0 || p.getX() > 15 || p.getZ() < 0 || p.getZ() > 15 || p.getY() < 1 || p.getY() > 9) continue;
+                    if (helper.getBlockState(p).is(Blocks.TORCH)) n++;
+                }
+            }
+        }
+        return n;
+    }
 }

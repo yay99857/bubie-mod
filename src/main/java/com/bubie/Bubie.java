@@ -16,6 +16,8 @@ import com.bubie.item.WirelessStationItem;
 import com.bubie.menu.BubieMenu;
 import com.bubie.menu.StationMenu;
 import com.bubie.network.BubieCommandPayload;
+import com.bubie.network.BubieInfoPayload;
+import com.bubie.network.BubieInfoRequestPayload;
 import com.bubie.network.RenamePayload;
 import com.bubie.network.StationBubiesPayload;
 import com.bubie.network.TrackerRequestPayload;
@@ -78,6 +80,7 @@ public class Bubie {
                     .strength(2.5F, 6.0F)
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.COPPER)
+                    .noOcclusion()
                     .lightLevel(state -> 4)));
 
     public static final RegistryObject<BubieItem> BUBIE_ITEM = ITEMS.register("bubie",
@@ -157,6 +160,10 @@ public class Bubie {
                 RenamePayload::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(4, TrackerRequestPayload.class, TrackerRequestPayload::write, TrackerRequestPayload::read,
                 TrackerRequestPayload::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(5, BubieInfoRequestPayload.class, BubieInfoRequestPayload::write, BubieInfoRequestPayload::read,
+                BubieInfoRequestPayload::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(6, BubieInfoPayload.class, BubieInfoPayload::write, BubieInfoPayload::read,
+                BubieInfoPayload::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         // Base Blueprint 1.3.0+: a blueprint asks for a helper ("Built by: Bubie" in its menu)
         if (BlueprintCompat.loaded() && classExists("com.baseblueprint.api.HelperBuildEvent")) {
             BlueprintHelper.register();

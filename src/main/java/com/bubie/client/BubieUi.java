@@ -13,6 +13,8 @@ import net.minecraft.network.chat.Component;
  */
 public final class BubieUi {
     public static final int RED = 0xFFE86A5A, GREEN = 0xFF8FD18A;
+    /** Side of the little camera button, in pixels. */
+    public static final int CAM_ICON = 12;
     /** The default (ivory/amber) palette, for windows with no Bubie of their own. */
     public static final int OUTLINE = 0xFF3B3537;
     public static final int CREAM_HI = 0xFFFFF9EE, CREAM = 0xFFF3E7D5, CREAM_SHADE = 0xFFDDCBB2, CREAM_DEEP = 0xFFBFA586;
@@ -172,8 +174,31 @@ public final class BubieUi {
         g.drawString(font, text, x + (w - tw) / 2, y + (h - 8) / 2, color, false);
     }
 
+    /** The little camera button used by the tracker rows and by the camera view's close button. */
+    public static void camIcon(GuiGraphics g, int x, int y, boolean active, boolean hover, boolean live) {
+        int cam = CAM_ICON;
+        int body = active ? AMBER_LIGHT : live ? (hover ? AMBER_LIGHT : AMBER) : SCREEN_LINE;
+        g.fill(x, y, x + cam, y + cam, active ? RED : hover && live ? AMBER : SCREEN_DEEP);
+        g.fill(x + 1, y + 1, x + cam - 1, y + cam - 1, SCREEN);
+        g.fill(x + 4, y + 2, x + 8, y + 4, body); // viewfinder
+        g.fill(x + 2, y + 4, x + 10, y + 10, body); // camera body
+        g.fill(x + 5, y + 6, x + 8, y + 9, SCREEN_DEEP); // lens
+        if (active) g.fill(x + 9, y + 2, x + 11, y + 4, RED);
+    }
+
+    /** The little "i" info button beside the camera button in the tracker. */
+    public static void infoIcon(GuiGraphics g, int x, int y, boolean hover) {
+        int s = CAM_ICON;
+        int fg = hover ? AMBER_LIGHT : AMBER;
+        g.fill(x, y, x + s, y + s, hover ? AMBER : SCREEN_DEEP);
+        g.fill(x + 1, y + 1, x + s - 1, y + s - 1, SCREEN);
+        g.fill(x + 5, y + 2, x + 7, y + 4, fg); // dot of 'i'
+        g.fill(x + 5, y + 5, x + 7, y + 9, fg); // stem of 'i'
+        g.fill(x + 4, y + 9, x + 8, y + 10, fg); // base serif
+    }
+
     /** The Bubie's screen with its face, at any size (scale = GUI pixels per site pixel). */
-    public static void face(GuiGraphics g, com.bubie.entity.Look look, Face face, int x, int y, int scale) {
+    public static void face(GuiGraphics g, Look look, Face face, int x, int y, int scale) {
         int w = LookTextures.SCREEN_W * scale, h = LookTextures.SCREEN_H * scale;
         g.fill(x - scale, y - scale, x + w + scale, y + h + scale, Theme.DEFAULT.screenDeep());
         g.fill(x, y, x + w, y + h, Theme.DEFAULT.screen());

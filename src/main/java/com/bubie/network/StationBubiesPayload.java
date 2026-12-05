@@ -26,8 +26,11 @@ public record StationBubiesPayload(List<Entry> bubies) {
      * One Bubie: its name, job, status and face (ordinals), energy in percent, packed look, where it was last seen
      * and whether that is in another dimension than the player's.
      */
-    public record Entry(String name, int job, int status, int face, int energy, int look, long pos, boolean elsewhere) {
+    public record Entry(java.util.UUID uuid, String name, int job, int status, int face, int energy, int look, long pos,
+                        boolean elsewhere, int id) {
         void write(FriendlyByteBuf buf) {
+            buf.writeLong(uuid.getMostSignificantBits());
+            buf.writeLong(uuid.getLeastSignificantBits());
             buf.writeUtf(name.length() > MAX_NAME ? name.substring(0, MAX_NAME) : name, MAX_NAME);
             buf.writeVarInt(job + 16); // modes are sent as negative "jobs"
             buf.writeVarInt(status);
@@ -36,11 +39,13 @@ public record StationBubiesPayload(List<Entry> bubies) {
             buf.writeInt(look);
             buf.writeLong(pos);
             buf.writeBoolean(elsewhere);
+            buf.writeVarInt(id);
         }
 
         static Entry read(FriendlyByteBuf buf) {
-            return new Entry(buf.readUtf(MAX_NAME), buf.readVarInt() - 16, buf.readVarInt(), buf.readVarInt(),
-                    buf.readVarInt(), buf.readInt(), buf.readLong(), buf.readBoolean());
+            return new Entry(new java.util.UUID(buf.readLong(), buf.readLong()), buf.readUtf(MAX_NAME),
+                    buf.readVarInt() - 16, buf.readVarInt(), buf.readVarInt(),
+                    buf.readVarInt(), buf.readInt(), buf.readLong(), buf.readBoolean(), buf.readVarInt());
         }
 
         public BlockPos blockPos() {
@@ -75,10 +80,12 @@ public record StationBubiesPayload(List<Entry> bubies) {
                                           ResourceKey<Level> viewer) {
         List<Entry> list = new ArrayList<>();
         String here = viewer.location().toString();
-        for (BubieRegistry.Sighting s : BubieRegistry.get(server).livingAt(dimension.location().toString(), station)) {
+        for (BubieRegistry.Tracked t : BubieRegistry.get(server).livingAtTracked(dimension.location().toString(), station)) {
             if (list.size() >= MAX) break;
+            BubieRegistry.Sighting s = t.sighting();
             String name = s.name().length() > MAX_NAME ? s.name().substring(0, MAX_NAME) : s.name();
-            list.add(new Entry(name, s.doing(), s.status(), s.face(), s.energy(), s.look(), s.pos(), !s.dimension().equals(here)));
+            list.add(new Entry(t.uuid(), name, s.doing(), s.status(), s.face(), s.energy(), s.look(), s.pos(),
+                    !s.dimension().equals(here), s.id()));
         }
         return new StationBubiesPayload(list);
     }
