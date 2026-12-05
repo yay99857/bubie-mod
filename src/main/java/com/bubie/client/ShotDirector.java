@@ -353,15 +353,17 @@ public final class ShotDirector {
                 b.interact(p, InteractionHand.MAIN_HAND);
             }
         }));
-        add(30, () -> shot("menu_job"));
-        add(5, () -> BubieScreen.selectTab(1));
+        // the menu opens on STATUS now, so every shot picks its tab first
+        add(5, () -> BubieScreen.selectTab(1)); // JOB
+        add(25, () -> shot("menu_job"));
+        add(5, () -> BubieScreen.selectTab(2)); // AREA
         add(10, () -> shot("menu_area"));
-        add(5, () -> BubieScreen.selectTab(2));
+        add(5, () -> BubieScreen.selectTab(0)); // STATUS
         add(10, () -> shot("menu_status"));
         add(5, () -> {
             if (mc.screen != null) mc.screen.onClose();
         });
-        add(5, () -> BubieScreen.selectTab(0));
+        add(5, () -> BubieScreen.selectTab(1)); // JOB
         add(5, () -> mc.setScreen(null));
         // the station's menu, with the Bubie that lives there
         add(5, () -> server(p -> {
