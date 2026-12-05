@@ -51,6 +51,7 @@ public final class ClientSetup {
         event.enqueueWork(() -> {
             MenuScreens.register(Bubie.BUBIE_MENU.get(), BubieScreen::new);
             MenuScreens.register(Bubie.STATION_MENU.get(), StationScreen::new);
+            MenuScreens.register(Bubie.WIRELESS_FUEL_MENU.get(), WirelessFuelScreen::new);
         });
     }
 }

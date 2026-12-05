@@ -13,6 +13,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -315,6 +316,29 @@ public class BubieGameTests {
             helper.assertTrue(interval > 10, "the path retries back off, the interval is " + interval + "; "
                     + bubie.getStatus() + " at " + helper.relativePos(bubie.blockPosition()));
             helper.assertTrue(interval <= 80, "and they stop at the cap, got " + interval);
+        });
+    }
+
+    /**
+     * A drop just past the vacuum's reach (where a path to an item ends, up to a block short of it) is still taken: the
+     * Bubie reaches for it instead of standing next to it until it gives up.
+     */
+    @GameTest(template = FIELD, timeoutTicks = 200)
+    public static void collectorTakesADropJustPastTheVacuum(GameTestHelper helper) {
+        floor(helper, Blocks.STONE);
+        BubieEntity bubie = bubie(helper, new BlockPos(4, 1, 4), JobType.COLLECTOR, ItemStack.EMPTY,
+                new BlockPos(1, 1, 1), new BlockPos(12, 2, 12));
+        ItemEntity drop = new ItemEntity(helper.getLevel(), bubie.getX() + 1.5, bubie.getY(), bubie.getZ(),
+                new ItemStack(Items.DIAMOND));
+        drop.setDeltaMovement(Vec3.ZERO);
+        drop.setNoPickUpDelay();
+        helper.getLevel().addFreshEntity(drop);
+        helper.assertTrue(!bubie.getBoundingBox().inflate(1.0, 0.5, 1.0).intersects(drop.getBoundingBox()),
+                "the drop starts outside the vacuum");
+        helper.assertTrue(BubieEntity.withinGrab(bubie, drop), "but within arm's reach");
+        helper.succeedWhen(() -> {
+            int got = bubie.count(Items.DIAMOND) + inChest(helper, Items.DIAMOND);
+            helper.assertTrue(!drop.isAlive() && got == 1, "the diamond is taken, has " + got + "; " + bubie.getStatus());
         });
     }
 

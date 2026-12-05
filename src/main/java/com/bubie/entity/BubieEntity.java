@@ -909,16 +909,34 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     private void vacuumItems() {
         double radius = chipCount(ChipType.MAGNET) > 0 ? 5.0 : 1.0;
         for (ItemEntity item : level().getEntitiesOfClass(ItemEntity.class, getBoundingBox().inflate(radius, 0.5, radius))) {
-            if (!item.isAlive() || item.hasPickUpDelay()) continue;
-            ItemStack stack = item.getItem();
-            int before = stack.getCount();
-            ItemStack rest = insert(stack);
-            int taken = before - rest.getCount();
-            if (taken <= 0) continue;
-            take(item, taken);
-            if (rest.isEmpty()) item.discard();
-            else item.setItem(rest);
+            if (!item.hasPickUpDelay()) collect(item);
         }
+    }
+
+    /** How far its little arms reach for a drop it walked to: a bit past the vacuum, a step up or down. */
+    private static final double GRAB_REACH = 1.6;
+
+    /** A drop it can take from where it stands, without another step. */
+    public static boolean withinGrab(BubieEntity bubie, ItemEntity item) {
+        if (item.hasPickUpDelay()) return false;
+        double dx = item.getX() - bubie.getX(), dz = item.getZ() - bubie.getZ();
+        double dy = item.getY() - bubie.getY();
+        return dx * dx + dz * dz <= GRAB_REACH * GRAB_REACH && dy > -1.1 && dy < 1.6
+                && bubie.hasLineOfSight(item);
+    }
+
+    /** Puts as much of the drop as fits into storage; true if it took any. */
+    public boolean collect(ItemEntity item) {
+        if (!item.isAlive()) return false;
+        ItemStack stack = item.getItem();
+        int before = stack.getCount();
+        ItemStack rest = insert(stack);
+        int taken = before - rest.getCount();
+        if (taken <= 0) return false;
+        take(item, taken);
+        if (rest.isEmpty()) item.discard();
+        else item.setItem(rest);
+        return true;
     }
 
     // ---------------------------------------------------------------- interaction

@@ -38,9 +38,7 @@ import net.minecraftforge.items.ItemHandlerHelper;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * The work loop of one Bubie: SEEK a target -> MOVE next to it -> WORK on it (mining progress, cracks, energy) ->
@@ -73,7 +71,10 @@ public class JobRunner {
     private long idleUntil;
     private boolean finishedAnnounced;
     private final Map<BlockPos, Long> blacklist = new HashMap<>();
-    private final Set<Integer> skippedItems = new HashSet<>();
+    /** Drops it gave up walking to, by entity id, until the game time stored: tried again later, not never. */
+    private final Map<Integer, Long> skippedItems = new HashMap<>();
+    /** How long a drop it could not get to is left alone (30 s). */
+    private static final int ITEM_RETRY_TICKS = 600;
 
     private final AreaScanner scanner = new AreaScanner();
 
@@ -505,7 +506,7 @@ public class JobRunner {
         ItemEntity best = null;
         double bestDist = maxDistanceSqr;
         for (ItemEntity item : level().getEntitiesOfClass(ItemEntity.class, jobArea.box().inflate(1.0, 2.0, 1.0))) {
-            if (!item.isAlive() || item.hasPickUpDelay() || skippedItems.contains(item.getId())) continue;
+            if (!item.isAlive() || item.hasPickUpDelay() || skipped(item)) continue;
             if (outOfReachDrop(item)) continue;
             double d = item.distanceToSqr(bubie);
             if (d < bestDist) {
@@ -514,6 +515,14 @@ public class JobRunner {
             }
         }
         return best;
+    }
+
+    private boolean skipped(ItemEntity item) {
+        Long until = skippedItems.get(item.getId());
+        if (until == null) return false;
+        if (until > now()) return true;
+        skippedItems.remove(item.getId());
+        return false;
     }
 
     /**
@@ -583,9 +592,26 @@ public class JobRunner {
                 setState(State.SEEK);
                 return;
             }
-            if (stateTicks % 10 == 1) bubie.getNavigation().moveTo(itemTarget, 1.1);
+            bubie.setStatus(Status.COLLECTING);
+            if (BubieEntity.withinGrab(bubie, itemTarget)) {
+                // close enough to reach: take it now instead of waiting for the walk to bring it into the vacuum
+                boolean took = bubie.collect(itemTarget);
+                if (!took) skippedItems.put(itemTarget.getId(), now() + ITEM_RETRY_TICKS); // no room for it
+                itemTarget = null;
+                bubie.getNavigation().stop();
+                setState(State.SEEK);
+                return;
+            }
+            double dx = itemTarget.getX() - bubie.getX(), dz = itemTarget.getZ() - bubie.getZ();
+            boolean near = dx * dx + dz * dz < 3.0 * 3.0 && Math.abs(itemTarget.getY() - bubie.getY()) < 1.5;
+            if (near && bubie.getNavigation().isDone()) {
+                // the path to an entity ends up to a block short of it: walk the last steps straight at the drop
+                bubie.getMoveControl().setWantedPosition(itemTarget.getX(), itemTarget.getY(), itemTarget.getZ(), 1.0);
+            } else if (stateTicks % 10 == 1) {
+                bubie.getNavigation().moveTo(itemTarget, 1.1);
+            }
             if (stateTicks > 200) {
-                skippedItems.add(itemTarget.getId());
+                skippedItems.put(itemTarget.getId(), now() + ITEM_RETRY_TICKS);
                 itemTarget = null;
                 setState(State.SEEK);
             }

@@ -13,6 +13,8 @@ public final class StationChunks {
     /** When a world loads: tickets whose station is gone are dropped. */
     public static void register() {
         ForgeChunkManager.setForcedChunkLoadingCallback(Bubie.MOD_ID, (level, helper) -> {
+            // Wireless Station fuel menus hold a chunk per player while open: none survives a restart
+            java.util.List.copyOf(helper.getEntityTickets().keySet()).forEach(helper::removeAllTickets);
             for (BlockPos pos : helper.getBlockTickets().keySet()) {
                 if (!level.getBlockState(pos).is(Bubie.STATION.get())) helper.removeAllTickets(pos);
             }
