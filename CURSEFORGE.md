@@ -83,7 +83,7 @@ Multiple Bubies in the same area automatically split work without fighting over 
 | Minecraft | Loader | Bubie | Notes |
 |---|---|---|---|
 | **26.3** | NeoForge | 2.2.0 | Latest MC — doors, Courier Sort, standalone Station redstone charging |
-| **1.21.1** | NeoForge | 2.2.0 | Main version & Bubie Pack version |
+| **1.21.1** | NeoForge | 2.2.1 | Main version — redesigned 3D Station & Wireless Station, live Bubie Cam POV & read-only Info inspector |
 | **1.20.1** | Forge | 2.2.0 | Full 2.2.0 feature backport |
 
 ---

@@ -279,5 +279,19 @@
   "item.bubie.drive.empty": "Vacío",
   "item.bubie.drive.more": "y %s más…",
   "bubie.ui.hint.drive": "Su disco: lo que carga queda guardado aquí. Disco Duro: 18 espacios, SSD: 36. Si lo sacas, la carga va con él.",
-  "bubie.ui.locked.no_drive": "Sin disco: pon un Disco Duro"
+  "bubie.ui.locked.no_drive": "Sin disco: pon un Disco Duro",
+  "bubie.ui.cam.tip": "Ver por sus ojos, en vivo.",
+  "bubie.ui.cam.stop": "Volver a tus propios ojos",
+  "bubie.ui.cam.tip_off": "Sin señal: está demasiado lejos o en otra dimensión.",
+  "bubie.ui.cam.live": "● EN VIVO",
+  "bubie.ui.cam.hint": "Esc para volver a tus propios ojos",
+  "bubie.ui.cam.no_signal": "%s: sin señal",
+  "bubie.ui.info.tip": "Ver salud, energía e inventario (solo lectura).",
+  "bubie.ui.info.readonly": "Lectura",
+  "bubie.ui.info.health": "Salud",
+  "bubie.ui.info.energy": "Energía",
+  "bubie.ui.info.equipment": "Equipo y Chips",
+  "bubie.ui.info.inventory": "Inventario",
+  "bubie.ui.info.loading": "Cargando telemetría del Bubie...",
+  "bubie.ui.info.offline": "Chunk descargado: inventario no disponible"
 }

@@ -279,5 +279,19 @@
   "item.bubie.drive.empty": "Empty",
   "item.bubie.drive.more": "and %s more…",
   "bubie.ui.hint.drive": "Its drive: what it carries lives on it. A Hard Drive holds 18 slots, a Solid-State Drive 36. Take it out and the cargo goes with it.",
-  "bubie.ui.locked.no_drive": "No drive: put a Hard Drive in"
+  "bubie.ui.locked.no_drive": "No drive: put a Hard Drive in",
+  "bubie.ui.cam.tip": "See through its eyes, live.",
+  "bubie.ui.cam.stop": "Back to your own eyes",
+  "bubie.ui.cam.tip_off": "No signal: it is too far away or in another dimension.",
+  "bubie.ui.cam.live": "● LIVE",
+  "bubie.ui.cam.hint": "Esc to see through your own eyes",
+  "bubie.ui.cam.no_signal": "%s: no signal",
+  "bubie.ui.info.tip": "View health, energy and inventory (read-only).",
+  "bubie.ui.info.readonly": "Read-only",
+  "bubie.ui.info.health": "Health",
+  "bubie.ui.info.energy": "Energy",
+  "bubie.ui.info.equipment": "Equipment & Chips",
+  "bubie.ui.info.inventory": "Inventory",
+  "bubie.ui.info.loading": "Fetching Bubie telemetry...",
+  "bubie.ui.info.offline": "Chunk unloaded: inventory unavailable"
 }

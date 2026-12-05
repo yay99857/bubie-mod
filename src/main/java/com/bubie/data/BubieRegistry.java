@@ -26,9 +26,10 @@ public class BubieRegistry extends SavedData {
      * unloaded Bubies too: that is the point.
      *
      * @param doing the job's ordinal while working, else -1 - the mode's ordinal
+     * @param id the entity id, so a client with the Bubie loaded can view its camera feed
      */
     public record Sighting(String name, String dimension, String homeDimension, long pos, long home, int doing, int status,
-                           int face, int energy, int look) {
+                           int face, int energy, int look, int id) {
         CompoundTag save() {
             CompoundTag tag = new CompoundTag();
             tag.putString("Name", name);
@@ -41,6 +42,7 @@ public class BubieRegistry extends SavedData {
             tag.putInt("Face", face);
             tag.putInt("Energy", energy);
             tag.putInt("Look", look);
+            tag.putInt("Id", id);
             return tag;
         }
 
@@ -48,7 +50,8 @@ public class BubieRegistry extends SavedData {
             String dim = tag.getString("Dim");
             String homeDim = tag.contains("HomeDim") ? tag.getString("HomeDim") : dim;
             return new Sighting(tag.getString("Name"), dim, homeDim, tag.getLong("Pos"), tag.getLong("Home"),
-                    tag.getInt("Doing"), tag.getInt("Status"), tag.getInt("Face"), tag.getInt("Energy"), tag.getInt("Look"));
+                    tag.getInt("Doing"), tag.getInt("Status"), tag.getInt("Face"), tag.getInt("Energy"), tag.getInt("Look"),
+                    tag.getInt("Id"));
         }
     }
 
@@ -62,12 +65,31 @@ public class BubieRegistry extends SavedData {
         if (sightings.remove(bubie) != null) setDirty();
     }
 
+    /** A Bubie's UUID paired with its last sighting. */
+    public record Tracked(UUID uuid, Sighting sighting) {
+    }
+
+    /** Last sighting of one Bubie by UUID, or null if unknown. */
+    @Nullable
+    public Sighting sighting(UUID bubie) {
+        return sightings.get(bubie);
+    }
+
     /** The Bubies whose home is this Station, by name. */
     public java.util.List<Sighting> livingAt(String dimension, net.minecraft.core.BlockPos station) {
-        long home = station.asLong();
         java.util.List<Sighting> list = new java.util.ArrayList<>();
-        for (Sighting s : sightings.values()) if (s.home() == home && s.homeDimension().equals(dimension)) list.add(s);
-        list.sort(java.util.Comparator.comparing(Sighting::name).thenComparingLong(Sighting::pos));
+        for (Tracked t : livingAtTracked(dimension, station)) list.add(t.sighting());
+        return list;
+    }
+
+    /** The Bubies whose home is this Station, with their UUIDs, sorted by name. */
+    public java.util.List<Tracked> livingAtTracked(String dimension, net.minecraft.core.BlockPos station) {
+        long home = station.asLong();
+        java.util.List<Tracked> list = new java.util.ArrayList<>();
+        sightings.forEach((uuid, s) -> {
+            if (s.home() == home && s.homeDimension().equals(dimension)) list.add(new Tracked(uuid, s));
+        });
+        list.sort(java.util.Comparator.comparing((Tracked t) -> t.sighting().name()).thenComparingLong(t -> t.sighting().pos()));
         return list;
     }
 

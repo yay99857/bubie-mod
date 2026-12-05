@@ -56,6 +56,7 @@ public class TrackerGameTests {
                     helper.getLevel().dimension(), station, helper.getLevel().dimension()).bubies();
             helper.assertTrue(sent.size() == 1 && sent.get(0).blockPos().equals(bubie.blockPosition()) && !sent.get(0).elsewhere(),
                     "the tracker shows it here, in this dimension");
+            helper.assertTrue(sent.get(0).id() == bubie.getId(), "the entry carries the entity id, got " + sent.get(0).id());
         }).thenExecute(bubie::discard).thenExecuteAfter(1, () ->
                 helper.assertTrue(registry.livingAt(dimension, station).isEmpty(), "a Bubie that is gone is no longer tracked")
         ).thenSucceed();
@@ -142,6 +143,52 @@ public class TrackerGameTests {
         saved.remove("HomeDim");
         moved.readBubieData(saved);
         helper.assertTrue(moved.isHomeInThisDimension(), "an old save with no HomeDim is this world");
+        helper.succeed();
+    }
+
+    /** Saved sightings preserve the Bubie entity id for the live camera button. */
+    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 100)
+    public static void trackerSightingSavesEntityIdForCamera(GameTestHelper helper) {
+        BubieGameTests.floor(helper, Blocks.STONE);
+        helper.setBlock(STATION, Bubie.STATION.get());
+        BlockPos station = helper.absolutePos(STATION);
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(4, 1, 4));
+        bubie.setHome(station);
+        bubie.setMode(Mode.STAY);
+        BubieRegistry registry = BubieRegistry.get(helper.getLevel().getServer());
+        helper.startSequence().thenWaitUntil(() -> {
+            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+            registry.save(tag, helper.getLevel().registryAccess());
+            net.minecraft.nbt.ListTag list = tag.getList("Sightings", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            boolean kept = false;
+            for (net.minecraft.nbt.Tag t : list) {
+                net.minecraft.nbt.CompoundTag e = (net.minecraft.nbt.CompoundTag) t;
+                if (e.hasUUID("Bubie") && e.getUUID("Bubie").equals(bubie.getUUID()) && e.getInt("Id") == bubie.getId()) {
+                    kept = true;
+                    break;
+                }
+            }
+            helper.assertTrue(kept, "the saved sighting keeps the entity id");
+        }).thenExecute(bubie::discard).thenSucceed();
+    }
+
+    /** BubieInfoPayload captures live vitals, tool and storage for the read-only Info screen. */
+    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 40)
+    public static void bubieInfoPayloadCapturesVitalsAndStorage(GameTestHelper helper) {
+        BubieGameTests.floor(helper, Blocks.STONE);
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(4, 1, 4));
+        bubie.setCustomName(Component.literal("InfoBot"));
+        bubie.setEnergy(24000);
+        bubie.setHealth(12.0F);
+        bubie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE));
+        bubie.storage().setItem(0, new ItemStack(net.minecraft.world.item.Items.OAK_LOG, 16));
+        com.bubie.network.BubieInfoPayload live = com.bubie.network.BubieInfoPayload.fromEntity(bubie);
+        helper.assertTrue(live.online() && live.uuid().equals(bubie.getUUID()), "live snapshot matches Bubie UUID");
+        helper.assertTrue(live.energy() == 24000 && Math.round(live.health()) == 12, "live energy and health captured");
+        helper.assertTrue(live.tool().is(net.minecraft.world.item.Items.IRON_PICKAXE), "equipped tool captured");
+        helper.assertTrue(!live.storage().isEmpty() && live.storage().get(0).is(net.minecraft.world.item.Items.OAK_LOG)
+                && live.storage().get(0).getCount() == 16, "storage contents captured read-only");
+        bubie.discard();
         helper.succeed();
     }
 }

@@ -857,7 +857,7 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         String homeDim = homeDimension != null && !homeDimension.isEmpty() ? homeDimension : dim;
         registry.sight(getUUID(), new BubieRegistry.Sighting(getName().getString(), dim, homeDim,
                 blockPosition().asLong(), home.asLong(), getMode() == Mode.WORK ? getJob().ordinal() : -1 - getMode().ordinal(),
-                getStatus().ordinal(), getFace().ordinal(), Math.round(energyFraction() * 100), getLook().pack()));
+                getStatus().ordinal(), getFace().ordinal(), Math.round(energyFraction() * 100), getLook().pack(), getId()));
     }
 
     private void vacuumItems() {

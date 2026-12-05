@@ -15,6 +15,8 @@ import com.bubie.item.WirelessStationItem;
 import com.bubie.menu.BubieMenu;
 import com.bubie.menu.StationMenu;
 import com.bubie.network.BubieCommandPayload;
+import com.bubie.network.BubieInfoPayload;
+import com.bubie.network.BubieInfoRequestPayload;
 import com.bubie.network.RenamePayload;
 import com.bubie.network.StationBubiesPayload;
 import com.bubie.network.TrackerRequestPayload;
@@ -74,6 +76,7 @@ public class Bubie {
                     .strength(2.5F, 6.0F)
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.COPPER)
+                    .noOcclusion()
                     .lightLevel(state -> 4)));
 
     public static final DeferredItem<BubieItem> BUBIE_ITEM = ITEMS.register("bubie",
@@ -140,7 +143,9 @@ public class Bubie {
                 .playToServer(BubieCommandPayload.TYPE, BubieCommandPayload.STREAM_CODEC, BubieCommandPayload::handle)
                 .playToServer(RenamePayload.TYPE, RenamePayload.STREAM_CODEC, RenamePayload::handle)
                 .playToServer(TrackerRequestPayload.TYPE, TrackerRequestPayload.STREAM_CODEC, TrackerRequestPayload::handle)
-                .playToClient(StationBubiesPayload.TYPE, StationBubiesPayload.STREAM_CODEC, StationBubiesPayload::handle));
+                .playToServer(BubieInfoRequestPayload.TYPE, BubieInfoRequestPayload.STREAM_CODEC, BubieInfoRequestPayload::handle)
+                .playToClient(StationBubiesPayload.TYPE, StationBubiesPayload.STREAM_CODEC, StationBubiesPayload::handle)
+                .playToClient(BubieInfoPayload.TYPE, BubieInfoPayload.STREAM_CODEC, BubieInfoPayload::handle));
         modBus.addListener(StationChunks::register);
         // Base Blueprint 1.3.0+: a blueprint asks for a helper ("Built by: Bubie" in its menu)
         if (BlueprintCompat.loaded() && classExists("com.baseblueprint.api.HelperBuildEvent")) {
