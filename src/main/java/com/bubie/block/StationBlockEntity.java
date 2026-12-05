@@ -99,6 +99,15 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         void use(int amount) {
             energy = Math.max(0, energy - amount);
         }
+
+        int add(int amount) {
+            int added = Math.min(amount, capacity - energy);
+            if (added > 0) {
+                energy += added;
+                setChanged();
+            }
+            return added;
+        }
     }
 
     private final StationEnergy energy = new StationEnergy();
@@ -158,9 +167,10 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
             be.chunksLoaded = wantChunks;
         }
         if (level.getGameTime() % 10 != 0) return;
+        be.chargeFromFuel();
         be.charging = 0;
         for (BubieEntity bubie : level.getEntitiesOfClass(BubieEntity.class, new AABB(pos).inflate(3.0))) {
-            if (!pos.equals(bubie.getHome())) continue;
+            if (bubie.getHome() != null && !pos.equals(bubie.getHome())) continue;
             int need = Math.min(CHARGE_PER_CYCLE, bubie.getMaxEnergy() - bubie.getEnergy());
             if (need <= 0) continue;
             int given = be.supply(need);
@@ -172,6 +182,38 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
                         3, 0.2, 0.3, 0.2, 0.05);
             }
         }
+    }
+
+    /** Converts redstone in the fuel slot into the station's internal FE battery so it works standalone (no tech mods). */
+    private void chargeFromFuel() {
+        int fePer = BubieConfig.FE_PER_ENERGY.get();
+        if (fePer <= 0) return;
+        int space = FE_CAPACITY - energy.getEnergyStored();
+        if (space < fePer) return;
+        if (fuelBuffer > 0) {
+            int units = Math.min(fuelBuffer, space / fePer);
+            if (units > 0) {
+                energy.add(units * fePer);
+                fuelBuffer -= units;
+                setChanged();
+            }
+            return;
+        }
+        ItemStack fuel = items.getStackInSlot(FUEL);
+        int burn = BubieEntity.fuelValue(fuel);
+        if (burn <= 0) return;
+        long feGain = (long) burn * fePer;
+        if (space < Math.min(feGain, FE_CAPACITY / 2)) return;
+        ItemStack remainder = fuel.getCraftingRemainingItem();
+        items.extractItem(FUEL, 1, false);
+        if (items.getStackInSlot(FUEL).isEmpty() && !remainder.isEmpty()) items.setStackInSlot(FUEL, remainder);
+        fuelBuffer += burn;
+        int units = Math.min(fuelBuffer, space / fePer);
+        if (units > 0) {
+            energy.add(units * fePer);
+            fuelBuffer -= units;
+        }
+        setChanged();
     }
 
     /** Pays for Bubie energy: fuel already burnt, then FE, then burns another fuel item. */

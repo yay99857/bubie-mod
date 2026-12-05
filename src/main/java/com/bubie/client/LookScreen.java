@@ -6,7 +6,9 @@ import com.bubie.entity.Look;
 import com.bubie.entity.Outfit;
 import com.bubie.entity.OutfitSet;
 import com.bubie.network.BubieCommandPayload;
+import com.bubie.network.RenamePayload;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -16,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +30,8 @@ import java.util.List;
  * casing colour being tried on, in real time.
  */
 public class LookScreen extends Screen {
-    private static final int W = 324, H = 212, STAGE_X = 8, STAGE_Y = 20, STAGE_W = 112, STAGE_H = 160, RIGHT = 130;
+    private static final int W = 324, H = 212, STAGE_X = 8, STAGE_Y = 20, STAGE_W = 112, STAGE_H = 140, RIGHT = 130;
+    private static final int NAME_Y = STAGE_Y + STAGE_H + 5, NAME_H = 14;
     private static final int TAB_Y = 4, TAB_H = 14, CONTENT_Y = 24, BOTTOM_Y = H - 24;
 
     private record Hit(int x, int y, int w, int h, Runnable action, Component tip) {
@@ -39,6 +43,9 @@ public class LookScreen extends Screen {
     private final Screen parent;
     private final BubieEntity bubie;
     private final List<Hit> hits = new ArrayList<>();
+    private final String initialName;
+    private String draftName;
+    private EditBox nameBox;
     private Look look;
     private int left, top;
     private int tab;
@@ -54,6 +61,8 @@ public class LookScreen extends Screen {
         this.parent = parent;
         this.bubie = bubie;
         this.look = bubie.getSavedLook();
+        this.initialName = bubie.hasCustomName() ? bubie.getCustomName().getString() : "";
+        this.draftName = initialName;
     }
 
     @Override
@@ -61,6 +70,12 @@ public class LookScreen extends Screen {
         left = (width - W) / 2;
         top = (height - H) / 2;
         bubie.previewLook = look;
+        nameBox = new EditBox(font, left + STAGE_X, top + NAME_Y, STAGE_W, NAME_H, Component.translatable("bubie.ui.rename"));
+        nameBox.setMaxLength(BubieEntity.MAX_NAME);
+        nameBox.setHint(Component.translatable("bubie.ui.rename"));
+        nameBox.setValue(draftName);
+        nameBox.setResponder(s -> draftName = s);
+        addWidget(nameBox);
     }
 
     private void set(Look next) {
@@ -90,6 +105,9 @@ public class LookScreen extends Screen {
 
     private void save() {
         PacketDistributor.sendToServer(new BubieCommandPayload(bubie.getId(), BubieCommandPayload.SET_LOOK, look.pack()));
+        if (!draftName.trim().equals(initialName)) {
+            PacketDistributor.sendToServer(new RenamePayload(bubie.getId(), draftName));
+        }
         onClose();
     }
 
@@ -132,6 +150,8 @@ public class LookScreen extends Screen {
         button(g, theme, mx, my, W - 8 - bw * 2 - 4, BOTTOM_Y, bw, Component.translatable("gui.cancel"), false, this::onClose);
         button(g, theme, mx, my, W - 8 - bw, BOTTOM_Y, bw, Component.translatable("bubie.look.save"), true, this::save);
         g.pose().popPose();
+
+        if (nameBox != null) nameBox.render(g, mouseX, mouseY, partialTick);
 
         for (Hit hit : hits) {
             if (hit.tip() != null && hit.contains(mx, my)) g.renderTooltip(font, hit.tip(), mouseX, mouseY);
@@ -234,10 +254,10 @@ public class LookScreen extends Screen {
         bubie.setXRot(0);
         bubie.yHeadRot = angle;
         bubie.yHeadRotO = angle;
-        float scale = 92.0F;
+        float scale = 82.0F;
         Quaternionf pose = new Quaternionf().rotateZ(Mth.PI).rotateX(-0.18F);
         Quaternionf camera = new Quaternionf().rotateX(-0.18F);
-        InventoryScreen.renderEntityInInventory(g, x + w / 2.0F, y + h - 30, scale,
+        InventoryScreen.renderEntityInInventory(g, x + w / 2.0F, y + h - 24, scale,
                 new Vector3f(0, 0, 0), pose, camera, bubie);
         bubie.yBodyRot = bodyRot;
         bubie.yBodyRotO = bodyO;
@@ -302,6 +322,15 @@ public class LookScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (nameBox != null) {
+            if (nameBox.mouseClicked(mouseX, mouseY, button)) {
+                setFocused(nameBox);
+                nameBox.setFocused(true);
+                return true;
+            }
+            nameBox.setFocused(false);
+            if (getFocused() == nameBox) setFocused(null);
+        }
         double mx = mouseX - left, my = mouseY - top;
         if (button == 0) {
             for (Hit hit : List.copyOf(hits)) {
@@ -318,6 +347,20 @@ public class LookScreen extends Screen {
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        if (nameBox != null && nameBox.isFocused()) {
+            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_ESCAPE) {
+                nameBox.setFocused(false);
+                setFocused(null);
+            } else {
+                nameBox.keyPressed(key, scan, modifiers);
+            }
+            return true;
+        }
+        return super.keyPressed(key, scan, modifiers);
     }
 
     @Override

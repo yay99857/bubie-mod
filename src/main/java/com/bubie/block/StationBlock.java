@@ -1,6 +1,7 @@
 package com.bubie.block;
 
 import com.bubie.Bubie;
+import com.bubie.entity.BubieEntity;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -8,7 +9,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -23,6 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 
 import javax.annotation.Nullable;
@@ -31,6 +35,7 @@ import javax.annotation.Nullable;
 public class StationBlock extends BaseEntityBlock {
     public static final MapCodec<StationBlock> CODEC = simpleCodec(StationBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final int AUTO_LINK_RADIUS = 16;
 
     public StationBlock(Properties properties) {
         super(properties);
@@ -77,6 +82,38 @@ public class StationBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide ? null : createTickerHelper(type, Bubie.STATION_BE.get(), StationBlockEntity::serverTick);
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level.isClientSide || !(placer instanceof Player player)) return;
+        for (BubieEntity bubie : level.getEntitiesOfClass(BubieEntity.class, new AABB(pos).inflate(AUTO_LINK_RADIUS))) {
+            if (bubie.getHome() == null && bubie.canCommand(player)) bubie.setHome(pos);
+        }
+    }
+
+    /** Nearest Station block entity within {@link #AUTO_LINK_RADIUS} blocks of {@code pos}, or null. */
+    @Nullable
+    public static BlockPos findNearest(Level level, BlockPos pos) {
+        BlockPos best = null;
+        double bestDist = (double) AUTO_LINK_RADIUS * AUTO_LINK_RADIUS;
+        int minCx = (pos.getX() - AUTO_LINK_RADIUS) >> 4, maxCx = (pos.getX() + AUTO_LINK_RADIUS) >> 4;
+        int minCz = (pos.getZ() - AUTO_LINK_RADIUS) >> 4, maxCz = (pos.getZ() + AUTO_LINK_RADIUS) >> 4;
+        for (int cx = minCx; cx <= maxCx; cx++) {
+            for (int cz = minCz; cz <= maxCz; cz++) {
+                if (!level.hasChunk(cx, cz)) continue;
+                for (BlockEntity be : level.getChunk(cx, cz).getBlockEntities().values()) {
+                    if (!(be instanceof StationBlockEntity)) continue;
+                    double d = be.getBlockPos().distSqr(pos);
+                    if (d <= bestDist) {
+                        bestDist = d;
+                        best = be.getBlockPos();
+                    }
+                }
+            }
+        }
+        return best;
     }
 
     @Override

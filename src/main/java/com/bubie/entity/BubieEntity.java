@@ -214,6 +214,7 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
             showMood(Face.HAPPY, 40);
             playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.7F, 1.8F);
         }
+        reportToTrackerNow();
     }
 
     /** Owners, their FTB Teams teammates, and operators in creative may give orders. */
@@ -499,12 +500,23 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     }
 
     @Nullable
+    private String homeDimension;
+
+    @Nullable
     public BlockPos getHome() {
         return entityData.get(DATA_HOME).orElse(null);
     }
 
     public void setHome(@Nullable BlockPos pos) {
         entityData.set(DATA_HOME, Optional.ofNullable(pos));
+        homeDimension = pos == null ? null : level().dimension().location().toString();
+        reportToTrackerNow();
+    }
+
+    public void setHome(@Nullable BlockPos pos, @Nullable String dimension) {
+        entityData.set(DATA_HOME, Optional.ofNullable(pos));
+        homeDimension = pos == null ? null : (dimension != null && !dimension.isEmpty() ? dimension : level().dimension().location().toString());
+        reportToTrackerNow();
     }
 
     /** The look to draw: what the editor is trying on, else the saved one. */
@@ -736,14 +748,21 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
 
     /** Every two seconds a Bubie with a home tells the world's registry where it is and what it is doing. */
     private void reportToTracker() {
-        if (tickCount % 40 != 0 || !(level() instanceof ServerLevel server)) return;
+        if (tickCount % 40 != 0) return;
+        reportToTrackerNow();
+    }
+
+    public void reportToTrackerNow() {
+        if (!(level() instanceof ServerLevel server) || server.getEntity(getUUID()) != this) return;
         BubieRegistry registry = BubieRegistry.get(server.getServer());
         BlockPos home = getHome();
         if (home == null) {
             registry.forget(getUUID());
             return;
         }
-        registry.sight(getUUID(), new BubieRegistry.Sighting(getName().getString(), level().dimension().location().toString(),
+        String dim = level().dimension().location().toString();
+        String homeDim = homeDimension != null && !homeDimension.isEmpty() ? homeDimension : dim;
+        registry.sight(getUUID(), new BubieRegistry.Sighting(getName().getString(), dim, homeDim,
                 blockPosition().asLong(), home.asLong(), getMode() == Mode.WORK ? getJob().ordinal() : -1 - getMode().ordinal(),
                 getStatus().ordinal(), getFace().ordinal(), Math.round(energyFraction() * 100), getLook().pack()));
     }
@@ -938,7 +957,10 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         WorkArea area = getMarkedArea();
         if (area != null) tag.put("Area", area.save());
         if (getChest() != null) tag.putLong("Chest", getChest().asLong());
-        if (getHome() != null) tag.putLong("Home", getHome().asLong());
+        if (getHome() != null) {
+            tag.putLong("Home", getHome().asLong());
+            if (homeDimension != null) tag.putString("HomeDim", homeDimension);
+        }
         inventory.save(tag);
         if (!getTool().isEmpty()) tag.put("Tool", getTool().save(registryAccess()));
         dj.save(tag);
@@ -967,7 +989,8 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         entityData.set(DATA_AREA_MIN, area == null ? Optional.empty() : Optional.of(area.min()));
         entityData.set(DATA_AREA_MAX, area == null ? Optional.empty() : Optional.of(area.max()));
         setChest(tag.contains("Chest") ? BlockPos.of(tag.getLong("Chest")) : null);
-        setHome(tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null);
+        setHome(tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null,
+                tag.contains("HomeDim") ? tag.getString("HomeDim") : null);
         inventory.load(tag);
         if (tag.contains("Tool")) {
             setItemSlot(EquipmentSlot.MAINHAND, ItemStack.parseOptional(registryAccess(), tag.getCompound("Tool")));

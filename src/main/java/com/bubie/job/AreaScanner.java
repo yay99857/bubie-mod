@@ -59,7 +59,10 @@ final class AreaScanner {
                 it.remove();
                 continue;
             }
-            if (blacklisted.test(pos) || Claims.takenByOther(level, pos, bubie.getId(), job.claimRadius())) continue;
+            if (blacklisted.test(pos) || Claims.takenByOther(level, pos, bubie.getId(), job.claimRadius())) {
+                it.remove();
+                continue;
+            }
             double d = bubie.distanceToSqr(Vec3.atCenterOf(pos));
             if (job.layered()) d -= pos.getY() * 4096.0; // finish the higher blocks of a layer first
             if (d < bestDist) {
@@ -112,7 +115,7 @@ final class AreaScanner {
             if (job.isProtected(pos) || !job.isTarget(level, pos, state)) continue;
             if (!job.instant() && !job.placesBlocks() && supportsBlockEntity(level, pos)) continue;
             foundThisPass = true;
-            if (blacklisted.test(pos)) continue;
+            if (blacklisted.test(pos) || Claims.takenByOther(level, pos, bubie.getId(), job.claimRadius())) continue;
             candidates.add(pos.immutable());
             if (candidates.size() >= MAX_CANDIDATES) return null;
         }
