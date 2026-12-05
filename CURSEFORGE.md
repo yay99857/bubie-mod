@@ -60,10 +60,10 @@ Any Bubie can play music for everyone nearby, whatever job it has. Open its menu
 - At 0 health it **shuts down** into its item, keeping everything. It runs from monsters and never dies.
 - A balloon over its head says what's wrong when it stops.
 - Hold **Alt + B** to see your own Bubies through walls, outlined in amber (any key you like in Controls).
-- **Name it** from its menu: click its name over the storage (a name tag works too).
+- **Name it** from its menu or in **Edit my Bubie** (a name tag works too).
 
 ## 🎨 Edit my Bubie
-Casing, hoodie and screen-light colours, 18 eyes and 10 mouths, with a turning preview. Everyone on the server sees your look.
+Casing, hoodie and screen-light colours, 18 eyes, 10 mouths, and **Outfits** (first set: **Christmas**, with Santa and Elf 3D costumes), with a turning preview. Everyone on the server sees your look, and each Bubie's menu and buttons follow its casing colour.
 
 | | |
 |---|---|
@@ -84,9 +84,9 @@ Settings in `serverconfig/bubie-server.toml`.
 ## 📦 Versions
 | Minecraft | Loader | Bubie | Notes |
 |---|---|---|---|
-| **26.3** | NeoForge | 2.0.1 | Newest |
-| **1.21.1** | NeoForge | 2.0.1 | Same features; the Bubie Pack's version |
-| 1.20.1 | Forge | 1.5.3 | Older feature set, bug fixes only |
+| **26.3** | NeoForge | 2.2.0 | Newest MC version — doors, Courier Sort mode, Station redstone charging & auto-link |
+| **1.21.1** | NeoForge | 2.2.0 | Same features; the Bubie Pack's version |
+| 1.20.1 | Forge | 2.2.0 | Forge 1.20.1 backport with the full 2.2.0 feature set |
 
 The Builder needs **Base Blueprint** for the same Minecraft version.
 
@@ -100,7 +100,7 @@ Com o mod Base Blueprint, ele também é **Construtor**: entregue a planta e ele
 
 - Shift + clique num baú com a **Prancheta do Bubie** e clique no Bubie: ele trabalha em volta do baú (o raio se ajusta no menu). Dê uma ferramenta e um pouco de redstone. Para uma área exata, marque 2 cantos antes.
 - A **Estação do Bubie** carrega com FE de qualquer cabo ou combustível e é a casa dele. Com ela, ele nunca fica sem energia. O menu dela tem um **Rastreador** (onde está cada Bubie e o que está fazendo), e a **Estação Sem Fio** mostra o mesmo na sua mão, de qualquer lugar.
-- **Editar meu Bubie:** cores do casco, do moletom e da luz da tela, olhos e boca.
+- **Editar meu Bubie:** cores do casco, do moletom e da luz da tela, olhos, boca e **roupas** (primeiro set: **Natal**, com Papai Noel e Elfo em 3D). Os menus e botões do Bubie acompanham a cor do casco dele.
 - **Guarda:** enfrenta os monstros da área com a arma que você der, junta o que eles largam e vigia à noite.
 - **Bubie DJ:** na aba **DJ** do menu, ele toca o disco de música do slot da aba para todo mundo por perto. A tela vira um equalizador, ele dança e os Bubies em modo Ficar em volta dançam junto.
 - Guarda em Sophisticated Storage, Functional Storage, cofres do Create e bins do Mekanism; respeita as áreas do FTB Chunks; amigos do mesmo time do FTB Teams também dão ordens.
