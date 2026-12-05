@@ -76,8 +76,5 @@ Server: `serverconfig/bubie-server.toml` (per-player limit, energy, speed, area 
 | `tools/prepare-pack-test.sh` and `./gradlew runPackGameTest` | The same tests with the Bubie Pack mods |
 | `python tools/gen_textures.py` | Generates the textures |
 
-The original plan is in [docs/PLAN.md](docs/PLAN.md) and the release strategy in
-[docs/RELEASE-STRATEGY.md](docs/RELEASE-STRATEGY.md).
-
 ## License
 [MIT](LICENSE).

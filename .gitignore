@@ -19,3 +19,11 @@ bin/
 run-shots.log
 run-client.log
 runs/
+
+# Python
+__pycache__/
+
+# Private notes (kept out of the public repo)
+docs/PLAN.md
+docs/PLANO.md
+docs/RELEASE-STRATEGY.md
