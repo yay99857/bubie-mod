@@ -82,7 +82,6 @@
   "bubie.message.not_yours": "Este Bubie es de otra persona.",
   "bubie.message.chips_full": "Las 4 ranuras de chip están ocupadas.",
   "bubie.message.shut_down": "%s se apagó en %s %s %s. Recoge el objeto y vuelve a encenderlo.",
-  "bubie.message.no_damage": "¡No recibo daño! Agáchate con la mano vacía para recogerme.",
   "bubie.message.limit": "Ya tienes %s Bubies encendidos. Guarda uno (Shift + clic con la mano vacía) para colocar otro.",
   "bubie.message.no_room": "Aquí no cabe un Bubie.",
   "bubie.tooltip.job": "Tarea: %s",

@@ -82,7 +82,6 @@
   "bubie.message.not_yours": "Este Bubie é de outra pessoa.",
   "bubie.message.chips_full": "Os 4 slots de chip estão ocupados.",
   "bubie.message.shut_down": "%s desligou em %s %s %s. Pegue o item no chão e ligue de novo.",
-  "bubie.message.no_damage": "Eu não levo dano! Agache com a mão vazia para me pegar.",
   "bubie.message.limit": "Você já tem %s Bubies ligados. Guarde um (Shift + clique com a mão vazia) para ligar outro.",
   "bubie.message.no_room": "Não cabe um Bubie aqui.",
   "bubie.tooltip.job": "Tarefa: %s",

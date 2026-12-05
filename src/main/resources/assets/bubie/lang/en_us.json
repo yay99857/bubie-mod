@@ -82,7 +82,6 @@
   "bubie.message.not_yours": "This Bubie belongs to someone else.",
   "bubie.message.chips_full": "All 4 chip slots are taken.",
   "bubie.message.shut_down": "%s shut down at %s %s %s. Pick up the item and switch it back on.",
-  "bubie.message.no_damage": "I don't take damage! Sneak with an empty hand to pick me up.",
   "bubie.message.limit": "You already have %s Bubies on. Fold one up (Shift + click with an empty hand) to place another.",
   "bubie.message.no_room": "A Bubie doesn't fit here.",
   "bubie.tooltip.job": "Job: %s",

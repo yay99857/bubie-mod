@@ -776,8 +776,6 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
      * follows or works keeps at it, with its own face.
      */
     private boolean hearsMusic;
-    /** Next game time a hint about picking the Bubie up may show (one every five seconds at most). */
-    private long hintCooldown;
 
     private void listenForMusic() {
         if (tickCount % 20 != 0) return;
@@ -1005,11 +1003,7 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (source.getEntity() instanceof Player player) {
-            tellHowToPickUp(player);
-            return false;
-        }
-        if (source.getDirectEntity() instanceof Player) return false;
+        if (source.getEntity() instanceof Player || source.getDirectEntity() instanceof Player) return false;
         if (source.getEntity() instanceof FakePlayer) return false;
         // an arrow or a trident the player shot comes from a projectile, not from the player
         if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow
@@ -1017,15 +1011,6 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         if (source.getEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow
                 && arrow.getOwner() instanceof Player) return false;
         return super.hurt(source, amount);
-    }
-
-    /** A short reminder on the action bar when a player hits it: it cannot be killed, and this is how it moves. */
-    private void tellHowToPickUp(Player player) {
-        if (!(level() instanceof ServerLevel server) || server.getGameTime() < hintCooldown) return;
-        hintCooldown = server.getGameTime() + 100;
-        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-            serverPlayer.displayClientMessage(Component.translatable("bubie.message.no_damage"), true);
-        }
     }
 
     @Override
