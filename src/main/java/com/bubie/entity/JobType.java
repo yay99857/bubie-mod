@@ -8,7 +8,9 @@ public enum JobType {
     /** Carries what is in the containers of its area to its chest (feeds a builder only what its plan needs). */
     COURIER,
     /** Fights the monsters that come into its area, with the weapon in its tool slot; stays out at night. */
-    GUARD;
+    GUARD,
+    /** Cares for the animals of its area: shears sheep, milks cows, feeds pairs to breed and collects the drops. */
+    RANCHER;
 
     /** Jobs that need a Program Chip when the server turns on advancedJobsNeedChip. */
     public boolean advanced() {

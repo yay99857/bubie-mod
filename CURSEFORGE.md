@@ -52,6 +52,7 @@ Multiple Bubies in the same area automatically split work without fighting over 
 | **Miner** | Mines exposed ore veins (`c:ores`, modded ores included) or digs branch tunnels with torches. |
 | **Collector** | Picks up every dropped item in the area. |
 | **Guard** | Patrols the area, fights monsters with the weapon you give it (leaving creepers alone), collects drops and keeps watch at night. |
+| **Rancher** | The cozy one: shears ready sheep, milks cows and mooshrooms, feeds pairs so they breed (up to 12 animals nearby) and brings the wool, eggs and milk to the chest. Keeps shears, buckets, bowls and feed. |
 | **Builder** *(optional: [Base Blueprint](https://www.curseforge.com/minecraft/mc-mods/base-blueprint))* | Builds configured base blueprints block by block from its chest while showing transparent ghost blocks so you can help place too. |
 
 ![A quarry with its staircase](https://media.forgecdn.net/attachments/2241/438/07-quarry-png.png)
@@ -83,7 +84,7 @@ Multiple Bubies in the same area automatically split work without fighting over 
 | Minecraft | Loader | Bubie | Notes |
 |---|---|---|---|
 | **26.3** | NeoForge | 2.2.0 | Latest MC — doors, Courier Sort, standalone Station redstone charging |
-| **1.21.1** | NeoForge | 2.2.1 | Main version — redesigned 3D Station & Wireless Station, live Bubie Cam POV & read-only Info inspector |
+| **1.21.1** | NeoForge | 2.3.0 | Main version — Maid outfit, Rancher job, companion torches & "deliver to Station" button, 3D Station & live Bubie Cam |
 | **1.20.1** | Forge | 2.2.0 | Full 2.2.0 feature backport |
 
 ---
@@ -119,6 +120,7 @@ Multiple Bubies in the same area automatically split work without fighting over 
 | **Minerador** | Minera veios expostos (`c:ores`, incluindo minérios de mods) ou cava túneis com tochas. |
 | **Coletor** | Recolhe todos os itens caídos no chão da área. |
 | **Guarda** | Patrulha a área, enfrenta monstros com a arma que você der (deixa creepers em paz), pega drops e vigia à noite. |
+| **Fazendeiro (Rancher)** | O aconchegante: tosquia ovelhas prontas, ordenha vacas e coguvacas, alimenta casais para reproduzir (até 12 animais por perto) e leva lã, ovos e leite para o baú. Guarda tesoura, baldes, tigelas e ração. |
 | **Construtor** *(opcional: [Base Blueprint](https://www.curseforge.com/minecraft/mc-mods/base-blueprint))* | Levanta bases inteiras bloco por bloco usando o baú, com blocos fantasma para você ajudar. |
 
 **Como começar em 30 segundos:** crie o **Bubie** e clique no chão → com a **Prancheta do Bubie**, Shift + clique num baú/Estação e clique no Bubie → escolha a tarefa, dê uma ferramenta + redstone e clique em **Trabalhar**.
@@ -133,9 +135,10 @@ Compatível com **Sophisticated Storage**, **Functional Storage**, **Create**, *
 
 *Sin dependencias • ~0,1 ms/Bubie/tick • Minecraft 26.3 y 1.21.1 (NeoForge) + 1.20.1 (Forge)*
 
-- **Personalízalo:** colores de carcasa, sudadera y luz de pantalla, **18 ojos**, **10 bocas**, **trajes 3D** (Navidad: Santa y Elfo) y nombre propio. Mantén **Alt + B** para ver a tus Bubies a través de las paredes.
+- **Personalízalo:** colores de carcasa, sudadera y luz de pantalla, **18 ojos**, **10 bocas**, **trajes 3D** (Navidad: Santa y Elfo; **Maid**: vestido negro con delantal) y nombre propio. Mantén **Alt + B** para ver a tus Bubies a través de las paredes.
 - **Bubie DJ:** coloca cualquier disco musical en la pestaña **DJ** — su pantalla se convierte en un ecualizador, la música lo sigue al caminar y los Bubies cercanos en modo *Quieto* bailan con él.
 - **Autónomo y seguro:** nunca muere (se apaga como ítem sin perder nada), abre y cierra puertas de madera, esquiva fuego y lava, cambia herramientas desgastadas en su cofre, cava su propio camino y rellena los huecos después. Funciona solo con redstone o con cualquier cable de FE.
-- **9 trabajos:** **Leñador**, **Mensajero** (*Recoger* o *Ordenar* estilo Copper Golem con Marcos), **Granjero**, **Cantera**, **Excavador**, **Minero**, **Recolector**, **Guardia** y **Constructor** (opcional con [Base Blueprint](https://www.curseforge.com/minecraft/mc-mods/base-blueprint)).
+- **10 trabajos:** **Leñador**, **Mensajero** (*Recoger* o *Ordenar* estilo Copper Golem con Marcos), **Granjero**, **Ganadero** (esquila, ordeña y cría), **Cantera**, **Excavador**, **Minero**, **Recolector**, **Guardia** y **Constructor** (opcional con [Base Blueprint](https://www.curseforge.com/minecraft/mc-mods/base-blueprint)).
+- **Compañero:** en modo *Seguir* deja antorchas en la oscuridad y, con el botón **Entregar en la Estación**, va solo a descargar y vuelve.
 
 MIT license.

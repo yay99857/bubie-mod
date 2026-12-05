@@ -104,6 +104,8 @@ public class JobRunner {
     private final Access access;
     /** Went back to its chest or home after finishing (so it does not head there again until there is new work). */
     private boolean returned;
+    /** A one-shot trip home to unload, done while not working (the "deliver" button in the menu). */
+    private boolean delivering;
 
     public JobRunner(BubieEntity bubie) {
         this.bubie = bubie;
@@ -208,6 +210,7 @@ public class JobRunner {
             case BUILDER -> new BuilderJob(bubie, area);
             case COURIER -> new CourierJob(bubie, area);
             case GUARD -> new GuardJob(bubie, area);
+            case RANCHER -> new RancherJob(bubie, area);
         };
     }
 
@@ -216,6 +219,10 @@ public class JobRunner {
     public void tick() {
         if (bubie.level().isClientSide) return;
         tickChestLid();
+        if (delivering) {
+            deliverStep();
+            return;
+        }
         if (bubie.getJob() == JobType.BUILDER
                 && (!BlueprintCompat.loaded() || bubie.getBuildPlan().isEmpty())) {
             idle(Status.NO_BLUEPRINT);
@@ -344,6 +351,62 @@ public class JobRunner {
             return false;
         }
         return true;
+    }
+
+    // ------------------------------------------------------------------ DELIVER (one trip home)
+
+    /** Whether it is on the one-shot trip home that the menu's deliver button starts. */
+    public boolean isDelivering() {
+        return delivering;
+    }
+
+    /** Empties its storage at the chest (or Station) and then gives the Bubie back to its mode. */
+    public void startOneShotDeposit() {
+        reset();
+        depositPos = resolveDeposit();
+        delivering = true;
+        stateTicks = 0;
+        if (depositPos == null) {
+            finishDeliver(false);
+            return;
+        }
+        bubie.setStatus(Status.DEPOSITING);
+        setState(State.DEPOSIT);
+    }
+
+    /** Walks home, unloads and ends the trip; the storage stays full only when the container is too. */
+    private void deliverStep() {
+        stateTicks++;
+        bubie.setStatus(Status.DEPOSITING);
+        if (depositPos == null) {
+            finishDeliver(false);
+            return;
+        }
+        if (!bubie.hasStoredItems()) {
+            finishDeliver(true);
+            return;
+        }
+        if (bubie.distanceToSqr(Vec3.atCenterOf(depositPos)) > 2.8 * 2.8) {
+            // a delivery only walks: it does not dig its way across the base for a load of logs
+            if (stateTicks % 10 == 1) {
+                Path path = bubie.getNavigation().createPath(depositPos, 1);
+                if (path != null) bubie.getNavigation().moveTo(path, 1.1);
+            }
+            // a Station on the other side of the world is not worth a pathfinding marathon
+            if (stateTicks > 1200) finishDeliver(false);
+            return;
+        }
+        boolean chestFull = depositInto(depositPos, true);
+        if (chestFull || !bubie.hasStoredItems()) finishDeliver(true);
+    }
+
+    private void finishDeliver(boolean unloaded) {
+        delivering = false;
+        depositPos = null;
+        clearCrack();
+        bubie.getNavigation().stop();
+        bubie.finishDelivering(unloaded);
+        reset();
     }
 
     // ------------------------------------------------------------------ SEEK
@@ -1112,19 +1175,27 @@ public class JobRunner {
             setState(State.SEEK);
             return;
         }
-        double dist = bubie.distanceToSqr(Vec3.atCenterOf(depositPos));
-        if (dist > 2.8 * 2.8) {
+        if (bubie.distanceToSqr(Vec3.atCenterOf(depositPos)) > 2.8 * 2.8) {
             walkOrDig(depositPos);
             cannotGetTo(depositPos);
             return;
         }
-        bubie.getNavigation().stop();
-        bubie.lookAtBlock(depositPos);
-        IItemHandler target = handler(depositPos);
-        if (target == null) {
-            rest(Status.NO_CHEST, 100);
+        if (depositInto(depositPos, false)) {
+            rest(Status.CHEST_FULL, 200);
             return;
         }
+        setState(State.SEEK);
+    }
+
+    /**
+     * Puts what it carries into the container at {@code pos}. With {@code everything} it keeps nothing back (the
+     * deliver button unloads the whole storage). True when the container is too full to take the rest.
+     */
+    private boolean depositInto(BlockPos pos, boolean everything) {
+        bubie.getNavigation().stop();
+        bubie.lookAtBlock(pos);
+        IItemHandler target = handler(pos);
+        if (target == null) return true;
         boolean moved = false, leftover = false;
         Map<Item, Integer> kept = new HashMap<>();
         for (int i = 0; i < BubieEntity.STORAGE_SLOTS; i++) {
@@ -1142,9 +1213,9 @@ public class JobRunner {
                 }
                 if (stack.isEmpty()) continue;
             }
-            int keepLeft = Math.max(0, keep(stack) - kept.getOrDefault(stack.getItem(), 0));
+            int keepLeft = everything ? 0 : Math.max(0, keep(stack) - kept.getOrDefault(stack.getItem(), 0));
             int keepHere = Math.min(keepLeft, stack.getCount());
-            kept.merge(stack.getItem(), keepHere, Integer::sum);
+            if (!everything) kept.merge(stack.getItem(), keepHere, Integer::sum);
             if (stack.getCount() <= keepHere) continue;
             ItemStack out = stack.copyWithCount(stack.getCount() - keepHere);
             ItemStack rest = ItemHandlerHelper.insertItemStacked(target, out, false);
@@ -1159,13 +1230,9 @@ public class JobRunner {
         bubie.extra().setChanged();
         if (moved) {
             bubie.showMood(Face.HAPPY, 30);
-            openChestLid(depositPos);
+            openChestLid(pos);
         }
-        if (leftover && (!moved || !bubie.hasFreeSlot())) {
-            rest(Status.CHEST_FULL, 200);
-            return;
-        }
-        setState(State.SEEK);
+        return leftover && (!moved || !bubie.hasFreeSlot());
     }
 
     private void openChestLid(BlockPos pos) {

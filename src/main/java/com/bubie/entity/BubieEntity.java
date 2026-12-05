@@ -268,6 +268,40 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         return Mode.byId(entityData.get(DATA_MODE));
     }
 
+    /** Whether the deliver button would do anything: a Station (in this world) and something to unload. */
+    public boolean canDeliverHome() {
+        return getHome() != null && isHomeInThisDimension() && hasStoredItems();
+    }
+
+    /**
+     * The menu's "deliver" button: walks to its chest or Station, unloads everything it carries there and goes back to
+     * what it was doing. Refuses when there is no Station in this world, nothing to carry, or the Station is so far
+     * that the trip would be a pathfinding marathon.
+     */
+    public void deliverLootHome(@Nullable Player requester) {
+        if (runner().isDelivering()) return;
+        if (!canDeliverHome()) {
+            if (requester != null) requester.displayClientMessage(Component.translatable("bubie.msg.no_home_or_empty"), true);
+            return;
+        }
+        BlockPos home = getHome();
+        if (home != null && blockPosition().distSqr(home) > 64 * 64) {
+            if (requester != null) requester.displayClientMessage(Component.translatable("bubie.msg.home_too_far"), true);
+            return;
+        }
+        runner().startOneShotDeposit();
+    }
+
+    /** The runner finished the delivery trip (unloaded, chest full, or no way there). */
+    public void finishDelivering(boolean unloaded) {
+        if (unloaded) {
+            showMood(Face.HAPPY, 40);
+            playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.6F, 1.6F);
+        } else {
+            showMood(Face.ERROR, 40);
+        }
+    }
+
     public void setMode(Mode mode) {
         if (mode == getMode()) return;
         entityData.set(DATA_MODE, (byte) mode.ordinal());
@@ -829,9 +863,12 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         }
         if (tickCount % 4 == 0 && getMode() != Mode.STAY) vacuumItems();
         if (getMode() == Mode.STAY) {
-            getNavigation().stop();
-            setStatus(Status.STAYING);
-        } else if (getMode() == Mode.FOLLOW && getStatus() != Status.FLEEING) {
+            // a delivery is the one thing it does while staying: the runner is walking it home
+            if (!runner.isDelivering()) {
+                getNavigation().stop();
+                setStatus(Status.STAYING);
+            }
+        } else if (getMode() == Mode.FOLLOW && getStatus() != Status.FLEEING && !runner.isDelivering()) {
             setStatus(Status.FOLLOWING);
         }
         if (getStatus().problem && tickCount % 40 == 0 && level() instanceof ServerLevel server) {

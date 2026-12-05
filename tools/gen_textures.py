@@ -488,6 +488,60 @@ def outfit_elf_3d():
     img.rect(*box_faces(0, 44, 7, 1, 5)["bottom"], RED_DK)
     img.save("entity", "outfit", "elf_3d.png")
 
+def outfit_maid_body():
+    img = Img(64, 64)
+    # torso: black dress with a white apron, a frilled collar and a frilled hem
+    x, y, w, h = TORSO["front"]
+    img.grid(x, y, ["WwWwWw", "kwwwwK", "kwwwwK", "wWWWWw", "wWwWwW"],
+             {"W": WHITE, "w": WHITE_SH, "k": BLACK, "K": BLACK_DK})
+    for side in ("right", "left"):
+        x, y, w, h = TORSO[side]
+        img.rect(x, y, w, h, BLACK)
+        img.rect(x, y, w, 1, BLACK_HI)
+        img.rect(x, y + h - 1, w, 1, WHITE)
+    x, y, w, h = TORSO["back"]
+    img.rect(x, y, w, h, BLACK)
+    img.rect(x, y, w, 1, BLACK_HI)
+    # the apron ties in a white bow at the back
+    img.rect(x + 1, y + 2, w - 2, 1, WHITE)
+    img.rect(x + 2, y + 3, 2, 1, WHITE_SH)
+    img.rect(x, y + h - 1, w, 1, WHITE)
+    img.rect(*TORSO["top"], BLACK_HI)
+    img.rect(*TORSO["bottom"], WHITE)
+    # arms: black puff sleeve, white cuff, hands left transparent (the Bubie's own skin)
+    for arm in (ARM_R, ARM_L):
+        for side in ("right", "front", "left", "back"):
+            x, y, w, h = arm[side]
+            img.rect(x, y, w, 3, BLACK)
+            img.rect(x, y, w, 1, BLACK_HI)
+            img.rect(x, y + 3, w, 1, WHITE)
+        img.rect(*arm["top"], BLACK_HI)
+    # legs: white stockings and black shoes with a shine
+    for leg in (LEG_R, LEG_L):
+        for side in ("right", "front", "left", "back"):
+            x, y, w, h = leg[side]
+            img.rect(x, y, w, 1, WHITE)
+            img.rect(x, y + 1, w, 1, WHITE_SH)
+            img.rect(x, y + 2, w, 1, BLACK)
+            img.set(x, y + 2, BLACK_HI)
+        img.rect(*leg["top"], WHITE)
+        img.rect(*leg["bottom"], BLACK_DK)
+    img.save("entity", "outfit", "maid_body.png")
+
+
+def outfit_maid_3d():
+    img = Img(64, 64)
+    # white ribbon band around the top of the monitor, with a dark line under it
+    sides(img, 0, 0, 13, 2, 9, WHITE, WHITE, WHITE_SH, WHITE, WHITE_SH)
+    for name in ("right", "left", "front", "back"):
+        x, y, w, h = box_faces(0, 0, 13, 2, 9)[name]
+        img.rect(x, y + h - 1, w, 1, BLACK)
+    # two frills standing on the back corners, like a maid's headdress
+    sides(img, 0, 12, 3, 2, 3, WHITE, WHITE, WHITE_SH, WHITE, WHITE_SH)
+    sides(img, 20, 12, 3, 2, 3, WHITE, WHITE, WHITE_SH, WHITE, WHITE_SH)
+    img.save("entity", "outfit", "maid_3d.png")
+
+
 if __name__ == "__main__":
     entity()
     item_bubie()
@@ -499,3 +553,5 @@ if __name__ == "__main__":
     outfit_santa_3d()
     outfit_elf_body()
     outfit_elf_3d()
+    outfit_maid_body()
+    outfit_maid_3d()

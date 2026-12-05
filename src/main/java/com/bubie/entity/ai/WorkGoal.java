@@ -6,7 +6,10 @@ import net.minecraft.world.entity.ai.goal.Goal;
 
 import java.util.EnumSet;
 
-/** WORK mode: hands every tick to the job runner. */
+/**
+ * WORK mode: hands every tick to the job runner. It also runs the one-shot trip home that the menu's deliver button
+ * starts, so a following or staying Bubie can go and unload without the owner changing its mode.
+ */
 public class WorkGoal extends Goal {
     private final BubieEntity bubie;
 
@@ -17,7 +20,13 @@ public class WorkGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return bubie.getMode() == Mode.WORK;
+        return bubie.getMode() == Mode.WORK || bubie.runner().isDelivering();
+    }
+
+    @Override
+    /** Higher priority than following: it takes the move flags for the length of the trip. */
+    public boolean canContinueToUse() {
+        return bubie.getMode() == Mode.WORK || bubie.runner().isDelivering();
     }
 
     @Override

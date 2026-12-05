@@ -308,6 +308,12 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
                     () -> send(BubieCommandPayload.SET_MODE, mode.ordinal()), tip("mode." + mode.name().toLowerCase()));
             y += 15;
         }
+        // the deliver button only makes sense outside WORK, and with a Station to walk to
+        if (bubie.getMode() != Mode.WORK && bubie.getHome() != null) {
+            button(g, x, y, w, 13, Component.translatable("bubie.ui.deliver_home"), false,
+                    () -> send(BubieCommandPayload.DELIVER_HOME, 0), tip("deliver_home"));
+            y += 15;
+        }
         y += 4;
         label(g, Component.translatable("bubie.ui.job"), x, y);
         y += 10;

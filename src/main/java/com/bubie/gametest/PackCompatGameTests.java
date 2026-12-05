@@ -81,9 +81,22 @@ public class PackCompatGameTests {
         var menu = new com.bubie.menu.BubieMenu(1, player.getInventory(), bubie);
         player.containerMenu = menu;
         try {
-            Class.forName("invtweaks.util.Sorting")
-                    .getMethod("executeSort", net.minecraft.world.entity.player.Player.class, boolean.class, String.class)
-                    .invoke(null, player, false, "com.bubie.client.BubieScreen");
+            // 1.4.0 added the comparator, so accept both signatures
+            Class<?> sorting = Class.forName("invtweaks.util.Sorting");
+            try {
+                sorting.getMethod("executeSort",
+                                net.minecraft.world.entity.player.Player.class,
+                                boolean.class,
+                                String.class,
+                                java.util.Comparator.class)
+                        .invoke(null, player, false, "com.bubie.client.BubieScreen", null);
+            } catch (NoSuchMethodException oldVersion) {
+                sorting.getMethod("executeSort",
+                                net.minecraft.world.entity.player.Player.class,
+                                boolean.class,
+                                String.class)
+                        .invoke(null, player, false, "com.bubie.client.BubieScreen");
+            }
         } finally {
             player.containerMenu = player.inventoryMenu;
         }
