@@ -1,5 +1,6 @@
 package com.bubie.client;
 
+import com.bubie.Bubie;
 import com.bubie.entity.BubieEntity;
 import com.bubie.entity.Outfit;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -8,6 +9,8 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 
 /**
  * Draws the 3D pieces of the worn outfit. The empty head/torso of the outfit model copy the pose of the animated
@@ -15,22 +18,36 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
  * is never covered.
  */
 public class OutfitLayer extends RenderLayer<BubieEntity, BubieModel> {
+    /** Every profession hat lives in this one atlas (tools/gen_textures.py). */
+    private static final ResourceLocation JOB_HATS = Bubie.id("textures/entity/outfit/job_hats.png");
     private final BubieOutfitModel model;
+    private final BubieJobHatModel hats;
 
-    public OutfitLayer(RenderLayerParent<BubieEntity, BubieModel> parent, BubieOutfitModel model) {
+    public OutfitLayer(RenderLayerParent<BubieEntity, BubieModel> parent, BubieOutfitModel model, BubieJobHatModel hats) {
         super(parent);
         this.model = model;
+        this.hats = hats;
     }
 
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, BubieEntity bubie, float limbSwing,
                        float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
         Outfit outfit = bubie.getLook().outfitType();
-        if (bubie.isInvisible() || outfit == Outfit.NONE) return;
-        model.setup(bubie, limbSwingAmount, ageInTicks);
-        model.head().copyFrom(getParentModel().head());
-        model.torso().copyFrom(getParentModel().torso());
-        model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(outfit.texture3d())),
+        if (bubie.isInvisible()) return;
+        // a chosen outfit always wins over the profession hat (no clipping between the two)
+        boolean fancy = outfit != Outfit.NONE;
+        if (!fancy && bubie.getLook().hideJobHat()) return;
+        if (fancy) {
+            model.setup(bubie, limbSwingAmount, ageInTicks);
+            model.head().copyFrom(getParentModel().head());
+            model.torso().copyFrom(getParentModel().torso());
+            model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(outfit.texture3d())),
+                    light, OverlayTexture.NO_OVERLAY);
+            return;
+        }
+        hats.setup(bubie);
+        hats.head().copyFrom(getParentModel().head());
+        hats.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(JOB_HATS)),
                 light, OverlayTexture.NO_OVERLAY);
     }
 }

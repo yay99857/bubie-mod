@@ -555,3 +555,115 @@ if __name__ == "__main__":
     outfit_elf_3d()
     outfit_maid_body()
     outfit_maid_3d()
+    job_hats()
+
+
+# ------------------------------------------------------------------ job hats
+# One 128x128 atlas for every profession hat: each box is painted where its UV box sits in the model.
+STRAW, STRAW_HI, STRAW_LO = rgb("D9BC7A"), rgb("EAD49A"), rgb("B99551")
+HATBAND = rgb("8C3B2E")
+MINER_Y, MINER_YHI, MINER_YLO = rgb("E8C43C"), rgb("F6DE7A"), rgb("B08F22")
+LAMP, LAMP_RIM = rgb("FFF3C0"), rgb("C98F3A")
+HARD_O, HARD_OHI, HARD_OLO = rgb("E08A3C"), rgb("F2AC63"), rgb("A85F22")
+BEANIE, BEANIE_HI, BEANIE_LO = rgb("C94848"), rgb("E86A6A"), rgb("9C3236")
+CAP_B, CAP_BHI, CAP_BLO = rgb("4B7FC4"), rgb("6E9CD8"), rgb("33598F")
+VISOR = rgb("9EC1E8")
+IRON, IRON_HI, IRON_LO = rgb("9AA0A8"), rgb("C6CCD2"), rgb("6E747C")
+COWBOY, COWBOY_HI, COWBOY_LO = rgb("8B6A45"), rgb("A8865C"), rgb("5F452C")
+BANDANA, BANDANA_HI, BANDANA_LO = rgb("7E4EB8"), rgb("9B72CE"), rgb("5D3591")
+
+
+def job_hats():
+    """128x128 atlas with one row band per hat; the model (BubieJobHatModel) uses the same UVs."""
+    img = Img(128, 128)
+    # farmer: a wide straw brim and a low banded crown
+    sides(img, 0, 0, 17, 1, 13, STRAW, STRAW_HI, STRAW_LO, STRAW_HI, STRAW_LO)
+    sides(img, 64, 0, 9, 3, 5, STRAW, STRAW_HI, STRAW_LO, STRAW_HI, STRAW_LO)
+    x, y, w, h = box_faces(64, 0, 9, 3, 5)["front"]
+    img.rect(x, y + h - 1, w, 1, HATBAND)
+    # rancher: the same wide brim in leather brown, under a tall crown
+    sides(img, 0, 16, 17, 1, 13, COWBOY, COWBOY_HI, COWBOY_LO, COWBOY_HI, COWBOY_LO)
+    sides(img, 64, 16, 8, 4, 6, COWBOY, COWBOY_HI, COWBOY_LO, COWBOY_HI, COWBOY_LO)
+    # miner: a yellow helmet with a lamp on the front
+    sides(img, 0, 32, 13, 2, 9, MINER_Y, MINER_YHI, MINER_YLO, MINER_YHI, MINER_YLO)
+    sides(img, 48, 32, 2, 2, 2, LAMP, LAMP, LAMP_RIM, LAMP, LAMP_RIM)
+    # quarry/builder: an orange hard hat with a front brim
+    sides(img, 0, 44, 13, 2, 9, HARD_O, HARD_OHI, HARD_OLO, HARD_OHI, HARD_OLO)
+    sides(img, 48, 44, 13, 1, 11, HARD_O, HARD_OHI, HARD_OLO, HARD_OHI, HARD_OLO)
+    # lumberjack: a red beanie with a turned-up brim and a white pom
+    sides(img, 0, 58, 13, 2, 9, BEANIE, BEANIE_HI, BEANIE_LO, BEANIE_HI, BEANIE_LO)
+    sides(img, 48, 58, 13, 1, 9, BEANIE_LO, BEANIE, BEANIE_HI, BEANIE, BEANIE_HI)
+    sides(img, 64, 94, 2, 2, 2, WHITE, WHITE, WHITE_SH, WHITE, WHITE_SH)
+    # courier: a blue cap with a light visor
+    sides(img, 0, 70, 13, 2, 9, CAP_B, CAP_BHI, CAP_BLO, CAP_BHI, CAP_BLO)
+    sides(img, 48, 70, 11, 1, 3, VISOR, VISOR, CAP_BLO, VISOR, CAP_BLO)
+    # guard: an iron helmet with a nose guard
+    sides(img, 0, 82, 13, 2, 9, IRON, IRON_HI, IRON_LO, IRON_HI, IRON_LO)
+    sides(img, 48, 82, 2, 3, 2, IRON_HI, IRON_HI, IRON_LO, IRON_HI, IRON_LO)
+    # digger/collector: a purple bandana with a knot at the back
+    sides(img, 0, 94, 14, 2, 10, BANDANA, BANDANA_HI, BANDANA_LO, BANDANA_HI, BANDANA_LO)
+    sides(img, 52, 94, 2, 2, 2, BANDANA_LO, BANDANA, BANDANA_LO, BANDANA, BANDANA_LO)
+    img.save("entity", "outfit", "job_hats.png")
+
+
+if __name__ == "__main__":
+    entity()
+    item_bubie()
+    item_clipboard()
+    item_wireless_station()
+    item_chips()
+    station()
+    outfit_santa_body()
+    outfit_santa_3d()
+    outfit_elf_body()
+    outfit_elf_3d()
+    outfit_maid_body()
+    outfit_maid_3d()
+    job_hats()
+
+
+# ------------------------------------------------------------------ job hats
+# One 128x128 atlas for every profession hat: each box is painted where its UV box sits in the model.
+STRAW, STRAW_HI, STRAW_LO = rgb("D9BC7A"), rgb("EAD49A"), rgb("B99551")
+HATBAND = rgb("8C3B2E")
+MINER_Y, MINER_YHI, MINER_YLO = rgb("E8C43C"), rgb("F6DE7A"), rgb("B08F22")
+LAMP, LAMP_RIM = rgb("FFF3C0"), rgb("C98F3A")
+HARD_O, HARD_OHI, HARD_OLO = rgb("E08A3C"), rgb("F2AC63"), rgb("A85F22")
+BEANIE, BEANIE_HI, BEANIE_LO = rgb("C94848"), rgb("E86A6A"), rgb("9C3236")
+CAP_B, CAP_BHI, CAP_BLO = rgb("4B7FC4"), rgb("6E9CD8"), rgb("33598F")
+VISOR = rgb("9EC1E8")
+IRON, IRON_HI, IRON_LO = rgb("9AA0A8"), rgb("C6CCD2"), rgb("6E747C")
+COWBOY, COWBOY_HI, COWBOY_LO = rgb("8B6A45"), rgb("A8865C"), rgb("5F452C")
+BANDANA, BANDANA_HI, BANDANA_LO = rgb("7E4EB8"), rgb("9B72CE"), rgb("5D3591")
+
+
+def job_hats():
+    img = Img(128, 128)
+    # farmer: a wide straw brim with a red band and a low crown
+    sides(img, 0, 0, 17, 1, 13, STRAW, STRAW_HI, STRAW_LO, STRAW_HI, STRAW_LO)
+    sides(img, 48, 0, 9, 3, 5, STRAW, STRAW_HI, STRAW_LO, STRAW_HI, STRAW_LO)
+    x, y, w, h = box_faces(48, 0, 9, 3, 5)["front"]
+    img.rect(x, y + h - 1, w, 1, HATBAND)
+    # miner: a yellow helmet with a lamp on the front
+    sides(img, 0, 48, 13, 2, 9, MINER_Y, MINER_YHI, MINER_YLO, MINER_YHI, MINER_YLO)
+    sides(img, 72, 0, 2, 2, 2, LAMP, LAMP, LAMP_RIM, LAMP, LAMP_RIM)
+    # quarry/builder: an orange hard hat with a front brim
+    sides(img, 0, 32, 13, 2, 9, HARD_O, HARD_OHI, HARD_OLO, HARD_OHI, HARD_OLO)
+    sides(img, 36, 32, 13, 1, 11, HARD_O, HARD_OHI, HARD_OLO, HARD_OHI, HARD_OLO)
+    # lumberjack: a red beanie with a turned-up brim and a little pom
+    sides(img, 0, 64, 13, 2, 9, BEANIE, BEANIE_HI, BEANIE_LO, BEANIE_HI, BEANIE_LO)
+    sides(img, 36, 64, 13, 1, 9, BEANIE_LO, BEANIE, BEANIE_HI, BEANIE, BEANIE_HI)
+    sides(img, 36, 80, 2, 2, 2, WHITE, WHITE, WHITE_SH, WHITE, WHITE_SH)
+    # courier: a blue cap with a light visor in front
+    sides(img, 0, 80, 13, 2, 9, CAP_B, CAP_BHI, CAP_BLO, CAP_BHI, CAP_BLO)
+    sides(img, 72, 16, 11, 1, 3, VISOR, VISOR, CAP_BLO, VISOR, CAP_BLO)
+    # guard: an iron helmet with a nose guard
+    sides(img, 0, 96, 13, 2, 9, IRON, IRON_HI, IRON_LO, IRON_HI, IRON_LO)
+    sides(img, 36, 80, 2, 3, 2, IRON_HI, IRON_HI, IRON_LO, IRON_HI, IRON_LO)
+    # rancher: a brown cowboy hat, wide brim and a dented crown
+    sides(img, 0, 16, 17, 1, 13, COWBOY, COWBOY_HI, COWBOY_LO, COWBOY_HI, COWBOY_LO)
+    sides(img, 48, 16, 8, 4, 6, COWBOY, COWBOY_HI, COWBOY_LO, COWBOY_HI, COWBOY_LO)
+    # digger/collector: a purple bandana with a knot at the back
+    sides(img, 0, 112, 14, 2, 10, BANDANA, BANDANA_HI, BANDANA_LO, BANDANA_HI, BANDANA_LO)
+    sides(img, 48, 80, 2, 2, 2, BANDANA_LO, BANDANA, BANDANA_LO, BANDANA, BANDANA_LO)
+    img.save("entity", "outfit", "job_hats.png")

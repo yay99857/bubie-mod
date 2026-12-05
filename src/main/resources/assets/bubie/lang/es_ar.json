@@ -82,6 +82,7 @@
   "bubie.message.not_yours": "Este Bubie es de otra persona.",
   "bubie.message.chips_full": "Las 4 ranuras de chip están ocupadas.",
   "bubie.message.shut_down": "%s se apagó en %s %s %s. Recoge el objeto y vuelve a encenderlo.",
+  "bubie.message.no_damage": "¡No recibo daño! Agáchate con la mano vacía para recogerme.",
   "bubie.message.limit": "Ya tienes %s Bubies encendidos. Guarda uno (Shift + clic con la mano vacía) para colocar otro.",
   "bubie.message.no_room": "Aquí no cabe un Bubie.",
   "bubie.tooltip.job": "Tarea: %s",
@@ -143,6 +144,7 @@
   "bubie.look.mouth": "Boca",
   "bubie.look.random": "Aleatorio",
   "bubie.look.default": "Por defecto",
+  "bubie.look.job_hat": "Sombrero del oficio",
   "bubie.look.save": "Guardar",
   "bubie.look.tab.appearance": "Apariencia",
   "bubie.look.tab.outfits": "Trajes",
@@ -302,5 +304,6 @@
   "bubie.ui.info.equipment": "Equipo y Chips",
   "bubie.ui.info.inventory": "Inventario",
   "bubie.ui.info.loading": "Cargando telemetría del Bubie...",
-  "bubie.ui.info.offline": "Chunk descargado: inventario no disponible"
+  "bubie.ui.info.offline": "Chunk descargado: inventario no disponible",
+  "bubie.tooltip.pick_up": "Agáchate con la mano vacía sobre un Bubie colocado para recogerlo, con todo dentro."
 }

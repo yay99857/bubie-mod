@@ -82,6 +82,7 @@
   "bubie.message.not_yours": "This Bubie belongs to someone else.",
   "bubie.message.chips_full": "All 4 chip slots are taken.",
   "bubie.message.shut_down": "%s shut down at %s %s %s. Pick up the item and switch it back on.",
+  "bubie.message.no_damage": "I don't take damage! Sneak with an empty hand to pick me up.",
   "bubie.message.limit": "You already have %s Bubies on. Fold one up (Shift + click with an empty hand) to place another.",
   "bubie.message.no_room": "A Bubie doesn't fit here.",
   "bubie.tooltip.job": "Job: %s",
@@ -143,6 +144,7 @@
   "bubie.look.mouth": "Mouth",
   "bubie.look.random": "Random",
   "bubie.look.default": "Default",
+  "bubie.look.job_hat": "Profession hat",
   "bubie.look.save": "Save",
   "bubie.look.tab.appearance": "Appearance",
   "bubie.look.tab.outfits": "Outfits",
@@ -302,5 +304,6 @@
   "bubie.ui.info.equipment": "Equipment & Chips",
   "bubie.ui.info.inventory": "Inventory",
   "bubie.ui.info.loading": "Fetching Bubie telemetry...",
-  "bubie.ui.info.offline": "Chunk unloaded: inventory unavailable"
+  "bubie.ui.info.offline": "Chunk unloaded: inventory unavailable",
+  "bubie.tooltip.pick_up": "Sneak with an empty hand on a placed Bubie to pick it up, with everything inside."
 }

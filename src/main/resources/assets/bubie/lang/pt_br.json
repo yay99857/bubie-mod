@@ -82,6 +82,7 @@
   "bubie.message.not_yours": "Este Bubie é de outra pessoa.",
   "bubie.message.chips_full": "Os 4 slots de chip estão ocupados.",
   "bubie.message.shut_down": "%s desligou em %s %s %s. Pegue o item no chão e ligue de novo.",
+  "bubie.message.no_damage": "Eu não levo dano! Agache com a mão vazia para me pegar.",
   "bubie.message.limit": "Você já tem %s Bubies ligados. Guarde um (Shift + clique com a mão vazia) para ligar outro.",
   "bubie.message.no_room": "Não cabe um Bubie aqui.",
   "bubie.tooltip.job": "Tarefa: %s",
@@ -143,6 +144,7 @@
   "bubie.look.mouth": "Boca",
   "bubie.look.random": "Aleatório",
   "bubie.look.default": "Padrão",
+  "bubie.look.job_hat": "Chapéu da profissão",
   "bubie.look.save": "Salvar",
   "bubie.look.tab.appearance": "Aparência",
   "bubie.look.tab.outfits": "Roupas",
@@ -302,5 +304,6 @@
   "bubie.ui.info.equipment": "Equipamento e Chips",
   "bubie.ui.info.inventory": "Inventário",
   "bubie.ui.info.loading": "Carregando telemetria do Bubie...",
-  "bubie.ui.info.offline": "Chunk descarregado: inventário indisponível"
+  "bubie.ui.info.offline": "Chunk descarregado: inventário indisponível",
+  "bubie.tooltip.pick_up": "Agache com a mão vazia num Bubie colocado no chão para pegá-lo de volta, com tudo dentro."
 }

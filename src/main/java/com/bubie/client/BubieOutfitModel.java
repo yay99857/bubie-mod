@@ -87,6 +87,7 @@ public class BubieOutfitModel extends HierarchicalModel<BubieEntity> {
         maid.addOrReplaceChild("frill_right",
                 CubeListBuilder.create().texOffs(20, 12).addBox(3.0F, -11.5F, 1.0F, 3, 2, 3), PartPose.ZERO);
 
+
         // The elf's collar sits on the top of the torso, a thin lip slightly wider than the body.
         torso.addOrReplaceChild("elf_collar",
                 CubeListBuilder.create().texOffs(0, 44).addBox(-3.5F, -4.5F, -2.5F, 7, 1, 5), PartPose.ZERO);
@@ -102,6 +103,8 @@ public class BubieOutfitModel extends HierarchicalModel<BubieEntity> {
     public void setupAnim(BubieEntity bubie, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         setup(bubie, limbSwingAmount, ageInTicks);
     }
+
+
 
     /** Resets the pieces, shows the group of the worn outfit and gives the pompom/bell a gentle swing. */
     public void setup(BubieEntity bubie, float limbSwingAmount, float ageInTicks) {
