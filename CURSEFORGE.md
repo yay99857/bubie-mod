@@ -20,11 +20,11 @@ Bubie is a cream CRT monitor in a black hoodie, as a helper for **Minecraft 26.3
 - **Collector:** gathers every item lying in the area.
 - **Builder** (with Base Blueprint): hand it a configured blueprint where the base should go and it builds it block by block, taking the blocks from its chest. What is left to place shows as see-through blocks: aim at one to see which block goes there, and place blocks yourself to help. Out of blocks, it waits and says which block it needs; another Bubie (a Lumberjack or a Quarry) can keep that chest filled while it builds. With Base Blueprint 1.4.0+, set **Built by: Bubie** in the blueprint menu and right-click a block: your nearest Bubie builds the base on the previewed spot.
 - **Guard:** fights the monsters that walk into its area with the weapon you give it, picks up their drops and keeps watch at night (creepers are left alone).
-- **Courier:** empties the chests, hoppers and furnace outputs in its area into its own chest. Feeding a Builder, it carries only what the blueprint still needs.
+- **Courier:** two modes. **Gather** (the default) empties the chests, hoppers and furnace outputs in its area into its own chest; feeding a Builder, it carries only what the blueprint still needs. **Sort** turns it around, like a Copper Golem with Item Frames: it takes from its own chest and files each item into the chest whose Item Frame asks for it, else one that already holds it, else an empty one (a chest framed for something else is never touched).
 
 Several Bubies in one area split the work: each one claims the block (or, for lumberjacks, the whole tree) it is on.
 
-**Makes its own way:** when no path leads to where it must work or to its chest, it plans one and changes the terrain a block at a time, as a player would: digs down a narrow pit, cuts steps up or down a wall, tunnels, bridges a gap, and climbs out when the job is done. Only natural ground, never anything built, and every hole it had to open is filled back in afterwards. Truly stuck, it shows a **?** on its screen.
+**Makes its own way:** when no path leads to where it must work or to its chest, it plans one and changes the terrain a block at a time, as a player would: digs down a narrow pit, cuts steps up or down a wall, tunnels, bridges a gap, and climbs out when the job is done. Only natural ground, never anything built, and every hole it had to open is filled back in afterwards. Truly stuck, it shows a **?** on its screen. It opens wooden doors on its way (and shuts them behind it), walks around fire and lava instead of through them, and swaps a worn tool for a good one at its chest before giving up.
 
 ![A quarry with its staircase](https://media.forgecdn.net/attachments/2241/438/07-quarry-png.png)
 

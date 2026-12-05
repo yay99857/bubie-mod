@@ -19,6 +19,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 
 
 public class BubieRenderer extends MobRenderer<BubieEntity, BubieRenderState, BubieModel> {
@@ -44,6 +46,16 @@ public class BubieRenderer extends MobRenderer<BubieEntity, BubieRenderState, Bu
     public void extractRenderState(BubieEntity bubie, BubieRenderState state, float partialTick) {
         super.extractRenderState(bubie, state, partialTick);
         ArmedEntityRenderState.extractArmedEntityRenderState(bubie, state, itemModelResolver, partialTick);
+        // an empty hand shows what it is carrying (Courier, Collector, Builder); a tool in the hand wins
+        state.carriedInHand = false;
+        if (state.rightHandItemState.isEmpty()) {
+            ItemStack carried = bubie.getCarriedPreview();
+            if (!carried.isEmpty()) {
+                itemModelResolver.updateForLiving(state.rightHandItemState, carried,
+                        ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, bubie);
+                state.carriedInHand = true;
+            }
+        }
         state.look = bubie.getLook();
         state.mode = bubie.getMode();
         state.face = bubie.getFace();
@@ -107,7 +119,8 @@ public class BubieRenderer extends MobRenderer<BubieEntity, BubieRenderState, Bu
             pose.translate(0.0F, 0.2F, 0.0F);
             pose.rotateDegrees(Axis.XP, -90.0F);
             pose.rotateDegrees(Axis.YP, 180.0F);
-            pose.scale(0.62F, 0.62F, 0.62F);
+            float scale = state.carriedInHand ? 0.5F : 0.62F;
+            pose.scale(scale, scale, scale);
             pose.translate(-1.0F / 16.0F, 0.05F, -0.12F);
             state.rightHandItemState.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
             pose.popPose();

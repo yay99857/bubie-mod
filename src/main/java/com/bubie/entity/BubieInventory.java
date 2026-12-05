@@ -34,6 +34,8 @@ final class BubieInventory {
         public void setChanged() {
             super.setChanged();
             flushDrive();
+            // what it carries shows in its free hand (client-side eye candy, one synced stack)
+            bubie.updateCarriedPreview();
         }
     };
     /** The drive slot: a Hard Drive (18) or a Solid-State Drive (36), or nothing (one slot, item by item). */

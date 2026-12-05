@@ -23,4 +23,6 @@ public class BubieRenderState extends ArmedEntityRenderState {
     public Component balloon;
     @Nullable
     public Vec3 balloonAttachment;
+    /** It is showing a carried item in its hand instead of a tool (drawn a little smaller). */
+    public boolean carriedInHand;
 }

@@ -23,7 +23,9 @@ public class FixedSlot extends Slot {
     private final ItemStacksResourceHandler handler;
     @Nullable
     private final Container backing;
-    private ItemStack last = ItemStack.EMPTY;
+    @Nullable
+    private ItemStack last;
+    private int lastCount;
 
     public FixedSlot(ItemStacksResourceHandler handler, int index, int x, int y) {
         super(new SimpleContainer(0), index, x, y);
@@ -42,6 +44,7 @@ public class FixedSlot extends Slot {
         int slot = getContainerSlot();
         if (handler != null) {
             last = com.bubie.data.Inv.get(handler, slot);
+            lastCount = last.getCount();
             return last;
         }
         return backing.getItem(slot);
@@ -51,7 +54,7 @@ public class FixedSlot extends Slot {
     public void set(ItemStack stack) {
         int slot = getContainerSlot();
         if (handler != null) {
-            last = stack;
+            last = null;
             handler.set(slot, ItemResource.of(stack), stack.getCount());
         } else {
             backing.setItem(slot, stack);
@@ -92,8 +95,12 @@ public class FixedSlot extends Slot {
     @Override
     public void setChanged() {
         if (handler != null) {
-            int slot = getContainerSlot();
-            handler.set(slot, ItemResource.of(last), last.getCount());
+            if (last != null && last.getCount() != lastCount) {
+                int slot = getContainerSlot();
+                handler.set(slot, ItemResource.of(last), last.getCount());
+                lastCount = last.getCount();
+            }
+            last = null;
         } else if (backing != null) {
             backing.setChanged();
         }
