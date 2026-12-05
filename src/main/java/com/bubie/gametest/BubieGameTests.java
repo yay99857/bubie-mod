@@ -50,7 +50,12 @@ public class BubieGameTests {
     }
 
     static int inChest(GameTestHelper helper, Item item) {
-        ChestBlockEntity chest = (ChestBlockEntity) helper.getBlockEntity(CHEST);
+        return inChestAt(helper, CHEST, item);
+    }
+
+    /** How many of an item a chest somewhere in the field holds. */
+    static int inChestAt(GameTestHelper helper, BlockPos pos, Item item) {
+        ChestBlockEntity chest = (ChestBlockEntity) helper.getBlockEntity(pos);
         int n = 0;
         for (int i = 0; i < chest.getContainerSize(); i++) {
             if (chest.getItem(i).is(item)) n += chest.getItem(i).getCount();
@@ -214,6 +219,102 @@ public class BubieGameTests {
             var saved = com.bubie.entity.Look.load(data.getCompound("Bubie").getCompound("Look"));
             helper.assertTrue(saved.equals(new com.bubie.entity.Look(1, 3, 2, 6, 1)), "the item keeps the look, got " + saved);
             helper.assertTrue(com.bubie.entity.Look.unpack(saved.pack()).equals(saved), "look packs and unpacks");
+        });
+    }
+
+
+    /** A Miner whose pickaxe is nearly broken takes the new one from its chest and finishes the ore. */
+    @GameTest(template = FIELD, timeoutTicks = 2400)
+    public static void bubieFetchesReplacementToolFromChest(GameTestHelper helper) {
+        floor(helper, Blocks.STONE);
+        BlockPos ore = new BlockPos(7, 1, 7);
+        helper.setBlock(ore, Blocks.IRON_ORE);
+        ItemStack worn = new ItemStack(Items.STONE_PICKAXE);
+        worn.setDamageValue(worn.getMaxDamage() - 2); // two hits left
+        BubieEntity bubie = bubie(helper, new BlockPos(4, 1, 7), JobType.MINER, worn,
+                new BlockPos(5, 0, 5), new BlockPos(9, 2, 9));
+        ((ChestBlockEntity) helper.getBlockEntity(CHEST)).setItem(0, new ItemStack(Items.IRON_PICKAXE));
+        helper.succeedWhen(() -> {
+            helper.assertBlockNotPresent(Blocks.IRON_ORE, ore);
+            helper.assertTrue(bubie.getTool().is(Items.IRON_PICKAXE), "it swapped to the iron pickaxe, holding "
+                    + bubie.getTool() + "; " + bubie.getStatus());
+            helper.assertTrue(inChest(helper, Items.RAW_IRON) >= 1, "raw iron in the chest; " + bubie.getStatus());
+        });
+    }
+
+    /** Nothing to do and half a battery: it walks to its Station and tops up instead of standing in the field. */
+    @GameTest(template = FIELD, timeoutTicks = 2400)
+    public static void idleBubieTopsUpAtStation(GameTestHelper helper) {
+        floor(helper, Blocks.STONE);
+        BlockPos station = new BlockPos(11, 1, 11);
+        helper.setBlock(station, Bubie.STATION.get());
+        com.bubie.block.StationBlockEntity be = (com.bubie.block.StationBlockEntity) helper.getBlockEntity(station);
+        be.items().setStackInSlot(com.bubie.block.StationBlockEntity.FUEL, new ItemStack(Items.REDSTONE_BLOCK));
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(3, 1, 3));
+        bubie.setJob(JobType.FARMER); // nothing to farm here
+        bubie.setHome(helper.absolutePos(station));
+        bubie.setEnergy(bubie.getMaxEnergy() / 2);
+        bubie.setMode(Mode.WORK);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(bubie.energyFraction() >= 0.9F, "topped up at the Station, energy " + bubie.getEnergy()
+                    + " of " + bubie.getMaxEnergy() + "; " + bubie.getStatus() + " at " + helper.relativePos(bubie.blockPosition()));
+            helper.assertTrue(bubie.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(station))) <= 3 * 3,
+                    "at the Station; " + bubie.getStatus() + " at " + helper.relativePos(bubie.blockPosition()));
+        });
+    }
+
+    /** What it carries shows in its free hand; a tool in that hand wins, and empty storage shows nothing. */
+    @GameTest(template = FIELD, timeoutTicks = 40)
+    public static void carriedPreviewShowsWhatItCarries(GameTestHelper helper) {
+        floor(helper, Blocks.STONE);
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(7, 1, 7));
+        bubie.insert(new ItemStack(Items.COAL, 5));
+        helper.assertTrue(bubie.getCarriedPreview().is(Items.COAL), "one of the coal it carries, got " + bubie.getCarriedPreview());
+        helper.assertTrue(bubie.getCarriedPreview().getCount() == 1, "one of them, not the whole stack");
+        // a Miner needs its pickaxe in that hand
+        bubie.setJob(JobType.MINER);
+        bubie.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_PICKAXE));
+        bubie.storage().setChanged();
+        helper.assertTrue(bubie.getCarriedPreview().isEmpty(), "a tool in the hand hides it, got " + bubie.getCarriedPreview());
+        // a Courier has no tool to show: its load is back
+        bubie.setJob(JobType.COURIER);
+        bubie.storage().setChanged();
+        helper.assertTrue(bubie.getCarriedPreview().is(Items.COAL), "a Courier shows its load again");
+        bubie.storage().setItem(0, ItemStack.EMPTY);
+        bubie.storage().setChanged();
+        helper.assertTrue(bubie.getCarriedPreview().isEmpty(), "nothing carried, nothing shown");
+        helper.succeed();
+    }
+
+    /**
+     * A Bubie sealed in a bedrock pocket, with its chest out of reach: the path is re-planned later and later
+     * (10, 20, 40... up to 80 ticks) instead of every half second.
+     */
+    @GameTest(template = FIELD, timeoutTicks = 400)
+    public static void pathRetriesBackOffWhenTheBubieIsBoxedIn(GameTestHelper helper) {
+        // bedrock everywhere, and a sealed pocket, so it can neither walk nor dig its way out
+        floor(helper, Blocks.BEDROCK);
+        for (int x = 2; x <= 4; x++) {
+            for (int y = 1; y <= 3; y++) {
+                for (int z = 8; z <= 10; z++) {
+                    boolean pocket = x == 3 && z == 9 && y <= 2;
+                    if (!pocket) helper.setBlock(new BlockPos(x, y, z), Blocks.BEDROCK);
+                }
+            }
+        }
+        BlockPos chest = new BlockPos(11, 1, 9);
+        helper.setBlock(chest, Blocks.CHEST);
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(3, 1, 9));
+        bubie.setEnergy(40000);
+        bubie.setJob(JobType.COLLECTOR);
+        bubie.setChest(helper.absolutePos(chest));
+        bubie.insert(new ItemStack(Items.SAND, 8)); // not a filler: it cannot bridge or fill its way out
+        bubie.setMode(Mode.WORK);
+        helper.succeedWhen(() -> {
+            int interval = bubie.runner().pathIntervalTicks();
+            helper.assertTrue(interval > 10, "the path retries back off, the interval is " + interval + "; "
+                    + bubie.getStatus() + " at " + helper.relativePos(bubie.blockPosition()));
+            helper.assertTrue(interval <= 80, "and they stop at the cap, got " + interval);
         });
     }
 

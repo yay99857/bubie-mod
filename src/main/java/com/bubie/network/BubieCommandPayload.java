@@ -16,7 +16,7 @@ import java.util.function.Supplier;
 public record BubieCommandPayload(int entityId, int command, int value) {
     public static final int SET_MODE = 0, SET_JOB = 1, TOGGLE_FILTER = 2, SET_MINE_MODE = 3,
             CLEAR_AREA = 4, CLEAR_CHEST = 5, CLEAR_HOME = 6, SET_LOOK = 7,
-            DJ_TOGGLE = 8, DJ_VOLUME = 11, SET_RADIUS = 14;
+            DJ_TOGGLE = 8, DJ_VOLUME = 11, SET_RADIUS = 14, SET_COURIER_MODE = 15;
 
     public void write(FriendlyByteBuf buf) {
         buf.writeVarInt(entityId);
@@ -55,6 +55,7 @@ public record BubieCommandPayload(int entityId, int command, int value) {
                     if (v >= 0 && v < DigFilter.values().length) bubie.setDigFilter(bubie.getDigFilter() ^ DigFilter.values()[v].bit());
                 }
                 case SET_MINE_MODE -> bubie.setMineMode(MineMode.byId(v));
+                case SET_COURIER_MODE -> bubie.setCourierMode(com.bubie.entity.CourierMode.byId(v));
                 case CLEAR_AREA -> bubie.setArea(null);
                 case CLEAR_CHEST -> bubie.setChest(null);
                 case CLEAR_HOME -> bubie.setHome(null);

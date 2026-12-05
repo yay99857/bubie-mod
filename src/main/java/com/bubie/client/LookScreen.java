@@ -86,6 +86,12 @@ public class LookScreen extends Screen {
     }
 
     @Override
+    public void tick() {
+        super.tick();
+        if (nameBox != null) nameBox.tick();
+    }
+
+    @Override
     public boolean isPauseScreen() {
         return false;
     }

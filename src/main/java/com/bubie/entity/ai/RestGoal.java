@@ -3,6 +3,7 @@ package com.bubie.entity.ai;
 import com.bubie.Bubie;
 import com.bubie.BubieConfig;
 import com.bubie.entity.BubieEntity;
+import com.bubie.entity.JobType;
 import com.bubie.entity.Mode;
 import com.bubie.entity.Status;
 import net.minecraft.core.BlockPos;
@@ -11,13 +12,26 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import java.util.EnumSet;
 
 /**
- * A working Bubie with a station goes home when its battery is low or, if the server allows it, at night, and
- * stays there until it is charged (and it is day again). The station does the charging.
+ * A working Bubie with a station goes home when its battery is low, at night (if the server allows it) or when it has
+ * nothing to do and is not full: an idle Bubie might as well top up instead of standing in the field. It stays there
+ * until it is charged (and it is day again). The station does the charging.
  */
 public class RestGoal extends Goal {
+    /** Below this it comes home to charge. */
+    private static final float COME_HOME = 0.1F;
+    /** An idle Bubie tops up when it is under this. */
+    private static final float TOP_UP_BELOW = 0.80F;
+    /** It is done charging at this. */
+    private static final float CHARGED = 0.95F;
+    /** A station that has not moved the needle for this long is out of fuel: let the Bubie go back to work. */
+    private static final int NO_POWER_TICKS = 100;
+    /** Cooldown before retrying an unpowered station for charging/top-up. */
+    private static final int NO_POWER_COOLDOWN = 400;
+
     private final BubieEntity bubie;
     private BlockPos home;
     private int ticks, lastEnergy, sameEnergyTicks;
+    private long noPowerUntil;
 
     public RestGoal(BubieEntity bubie) {
         this.bubie = bubie;
@@ -30,22 +44,44 @@ public class RestGoal extends Goal {
 
     private boolean night() {
         // the Guard's work is the night
-        return BubieConfig.REST_AT_NIGHT.get() && bubie.level().isNight() && bubie.getJob() != com.bubie.entity.JobType.GUARD;
+        return BubieConfig.REST_AT_NIGHT.get() && bubie.level().isNight() && bubie.getJob() != JobType.GUARD;
     }
 
+    /** With a Station (in this world) to charge at. */
     private boolean homeExists() {
         BlockPos h = bubie.getHome();
-        return h != null && bubie.level().isLoaded(h) && bubie.level().getBlockState(h).is(Bubie.STATION.get());
+        return h != null && bubie.isHomeInThisDimension() && bubie.level().isLoaded(h)
+                && bubie.level().getBlockState(h).is(Bubie.STATION.get());
+    }
+
+    /** Nothing left to do and not full: worth a trip to the station. */
+    private boolean idleNeedsTopUp() {
+        if (!BubieConfig.REQUIRE_ENERGY.get()) return false;
+        Status s = bubie.getStatus();
+        return (s == Status.NOTHING_TO_DO || s == Status.DONE) && bubie.energyFraction() < TOP_UP_BELOW;
     }
 
     @Override
     public boolean canUse() {
-        return bubie.getMode() == Mode.WORK && homeExists() && (lowBattery(0.1F) || night());
+        if (bubie.getMode() != Mode.WORK || !homeExists()) return false;
+        if (night()) return true;
+        if (bubie.level().getGameTime() < noPowerUntil) return false;
+        return lowBattery(COME_HOME) || idleNeedsTopUp();
     }
 
     @Override
     public boolean canContinueToUse() {
-        return bubie.getMode() == Mode.WORK && homeExists() && (lowBattery(0.95F) || night());
+        if (bubie.getMode() != Mode.WORK || !homeExists()) return false;
+        if (bubie.energyFraction() < CHARGED) {
+            // a station with no fuel can't charge it: back off before retrying instead of oscillating every tick
+            if (sameEnergyTicks > NO_POWER_TICKS) {
+                if (bubie.getEnergy() == 0) return true; // dead battery: stay here showing NO_ENERGY
+                noPowerUntil = bubie.level().getGameTime() + NO_POWER_COOLDOWN;
+                return false;
+            }
+            return true;
+        }
+        return night();
     }
 
     @Override
@@ -84,9 +120,9 @@ public class RestGoal extends Goal {
         } else {
             sameEnergyTicks++;
         }
-        if (lowBattery(0.95F)) {
+        if (lowBattery(CHARGED)) {
             // A station without power: say so instead of sleeping forever.
-            bubie.setStatus(energy == 0 && sameEnergyTicks > 100 ? Status.NO_ENERGY : Status.CHARGING);
+            bubie.setStatus(energy == 0 && sameEnergyTicks > NO_POWER_TICKS ? Status.NO_ENERGY : Status.CHARGING);
         } else {
             bubie.setStatus(Status.RESTING);
         }

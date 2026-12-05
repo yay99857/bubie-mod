@@ -4,7 +4,7 @@ plugins {
     id 'net.neoforged.moddev.legacyforge' version '2.0.148'
 }
 
-// Forge 1.20.1 backport of Bubie 2.0.1. Frozen: final version for Forge 1.20.1.
+// Forge 1.20.1 backport of Bubie 2.2.0. Frozen: final version for Forge 1.20.1.
 version = project.mod_version
 group = project.mod_group_id
 
