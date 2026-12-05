@@ -87,4 +87,41 @@ public class TrackerGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         helper.succeed();
     }
+
+    /** Putting redstone in a Station fills its internal FE battery without any tech mods and charges a nearby Bubie. */
+    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 200)
+    public static void stationChargesFromRedstoneWithoutTechMods(GameTestHelper helper) {
+        BubieGameTests.floor(helper, Blocks.STONE);
+        helper.setBlock(STATION, Bubie.STATION.get());
+        com.bubie.block.StationBlockEntity station = (com.bubie.block.StationBlockEntity) helper.getBlockEntity(STATION);
+        station.items().setStackInSlot(com.bubie.block.StationBlockEntity.FUEL, new ItemStack(net.minecraft.world.item.Items.REDSTONE, 2));
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(7, 1, 5));
+        bubie.setMode(Mode.STAY);
+        bubie.setEnergy(0);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(station.energy().getEnergyStored() > 0, "station FE charged from redstone, is " + station.energy().getEnergyStored());
+            helper.assertTrue(bubie.getEnergy() >= 1200, "nearby Bubie charged from station, energy " + bubie.getEnergy());
+        });
+    }
+
+    /** Placing a Station adopts the player's nearby un-homed Bubies and reports them to the tracker immediately. */
+    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 40)
+    public static void stationAutoLinksNearbyBubieOnPlacement(GameTestHelper helper) {
+        BubieGameTests.floor(helper, Blocks.STONE);
+        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "StationOwner"));
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(4, 1, 4));
+        bubie.setOwnerUUID(player.getUUID());
+        bubie.setMode(Mode.STAY);
+        helper.setBlock(STATION, Bubie.STATION.get());
+        BlockPos stationPos = helper.absolutePos(STATION);
+        Bubie.STATION.get().setPlacedBy(helper.getLevel(), stationPos, helper.getBlockState(STATION), player,
+                new ItemStack(Bubie.STATION_ITEM.get()));
+        helper.assertTrue(stationPos.equals(bubie.getHome()), "placing a Station links nearby un-homed Bubie, home=" + bubie.getHome());
+        String dim = helper.getLevel().dimension().location().toString();
+        BubieRegistry registry = BubieRegistry.get(helper.getLevel().getServer());
+        helper.assertTrue(registry.livingAt(dim, stationPos).size() == 1, "immediately visible in the tracker");
+        bubie.discard();
+        helper.succeed();
+    }
 }

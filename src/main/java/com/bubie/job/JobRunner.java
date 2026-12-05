@@ -292,6 +292,7 @@ public class JobRunner {
 
     private void fail(BlockPos pos, int ticks) {
         blacklist.put(pos.immutable(), now() + ticks);
+        scanner.removeCandidate(pos);
         clearCrack();
         target = null;
         bubie.getNavigation().stop();
