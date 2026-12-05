@@ -51,6 +51,5 @@ Repositório: `/home/yay/minecraft-repos/bubie-pack`
 2. Atualizar `pack/manifest.json` (versão do pack + novo `fileID`), `pack/mod-files.json`, `pack/overrides/config/bcc-common.toml`, `CHANGELOG.md` e `release-notes/<ver>.md`.
 3. Commit + push em `origin/main`.
 4. Rodar `tools/build.sh --server` e validar com `tools/prepare-pack-test.sh` + `./gradlew runPackGameTest` no `bubie-mod` (`main`, JDK 21).
-   - *Obs.:* atualizar a reflexão de `invtweaks.util.Sorting.executeSort` em `PackCompatGameTests` no próximo ciclo (no `invtweaks 1.4.0` ganhou um 4º parâmetro `Comparator<ItemStack>`).
 5. Publicar o pack no CurseForge (`1801989`, `gameVersions: [11779, 10150]`), criar a GitHub Release (`v<ver>`) e anexar o server pack (`parentFileID`).
    - *Obs.:* o server pack (~418 MB por causa dos 210 `.jar` embutidos, especialmente `the_bumblezone` 80 MB e `L_Ender's Cataclysm` 70 MB) pode dar Cloudflare `524` no upload ao CurseForge; sempre conferir na aba *Files* antes de reenviar com `tools/release.sh --server-only <parentFileID>`.
