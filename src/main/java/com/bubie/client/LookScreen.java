@@ -181,13 +181,18 @@ public class LookScreen extends Screen {
         g.enableScissor(x - 2, CONTENT_Y - 2, W - 6, bottom);
         int y = CONTENT_Y - outfitScroll;
         y = card(g, theme, mx, my, x, y, w, Outfit.NONE, Component.translatable("bubie.look.outfit.none"), bottom);
-        y += 5;
-        if (y + 10 >= CONTENT_Y && y <= bottom) {
-            g.text(font, Component.translatable("bubie.outfit.set.christmas"), x, y, theme.accent(), false);
-        }
-        y += 12;
-        for (Outfit outfit : Outfit.of(OutfitSet.CHRISTMAS)) {
-            y = card(g, theme, mx, my, x, y, w, outfit, Component.translatable("bubie.outfit." + outfit.id()), bottom);
+        for (OutfitSet set : OutfitSet.values()) {
+            if (set == OutfitSet.NONE) continue;
+            Outfit[] outfits = Outfit.of(set);
+            if (outfits.length == 0) continue;
+            y += 5;
+            if (y + 10 >= CONTENT_Y && y <= bottom) {
+                g.text(font, Component.translatable("bubie.outfit.set." + set.id()), x, y, theme.accent(), false);
+            }
+            y += 12;
+            for (Outfit outfit : outfits) {
+                y = card(g, theme, mx, my, x, y, w, outfit, Component.translatable("bubie.outfit." + outfit.id()), bottom);
+            }
         }
         Outfit worn = look.outfitType();
         if (worn != Outfit.NONE) {

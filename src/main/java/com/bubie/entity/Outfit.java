@@ -11,7 +11,8 @@ import net.minecraft.resources.Identifier;
 public enum Outfit {
     NONE("none", OutfitSet.NONE, false, true, "E8DEC9", "DDCBB2", "BFA586"),
     SANTA("santa", OutfitSet.CHRISTMAS, true, false, "C93434", "FFFDF8", "F4BF69"),
-    ELF("elf", OutfitSet.CHRISTMAS, true, false, "2F8A4E", "C93434", "F4BF69");
+    ELF("elf", OutfitSet.CHRISTMAS, true, false, "2F8A4E", "C93434", "F4BF69"),
+    MAID("maid", OutfitSet.MAID, true, false, "FFFDF8", "38333A", "1B181E");
 
     private final String id;
     private final OutfitSet set;

@@ -66,6 +66,7 @@ public class Bubie {
                     .strength(2.5F, 6.0F)
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.COPPER)
+                    .noOcclusion()
                     .lightLevel(state -> 4));
 
     public static final DeferredItem<BubieItem> BUBIE_ITEM = ITEMS.registerItem("bubie", BubieItem::new, p -> p.stacksTo(1));
@@ -132,7 +133,11 @@ public class Bubie {
                 .playToServer(com.bubie.network.TrackerRequestPayload.TYPE, com.bubie.network.TrackerRequestPayload.STREAM_CODEC,
                         com.bubie.network.TrackerRequestPayload::handle)
                 .playToClient(com.bubie.network.StationBubiesPayload.TYPE, com.bubie.network.StationBubiesPayload.STREAM_CODEC,
-                        com.bubie.network.StationBubiesPayload::handle));
+                        com.bubie.network.StationBubiesPayload::handle)
+                .playToServer(com.bubie.network.BubieInfoRequestPayload.TYPE, com.bubie.network.BubieInfoRequestPayload.STREAM_CODEC,
+                        com.bubie.network.BubieInfoRequestPayload::handle)
+                .playToClient(com.bubie.network.BubieInfoPayload.TYPE, com.bubie.network.BubieInfoPayload.STREAM_CODEC,
+                        com.bubie.network.BubieInfoPayload::handle));
         modBus.addListener(StationChunks::register);
         // Base Blueprint 1.3.0+: a blueprint asks for a helper ("Built by: Bubie" in its menu)
         if (com.bubie.compat.BlueprintCompat.loaded() && classExists("com.baseblueprint.api.HelperBuildEvent")) {

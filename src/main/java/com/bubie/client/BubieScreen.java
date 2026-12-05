@@ -29,10 +29,11 @@ import java.util.List;
  * fuel and chips, and the player's inventory, on the casing themed after the Bubie.
  */
 public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
-    private enum Tab { JOB, AREA, STATUS, DJ }
+    /** Status first: the menu opens on the Bubie itself, with its mode one click away. */
+    private enum Tab { STATUS, JOB, AREA, DJ }
 
     private static final int PANEL_X = 7, PANEL_Y = 7, PANEL_W = 108, PANEL_H = 214;
-    private static Tab tab = Tab.JOB;
+    private static Tab tab = Tab.STATUS;
 
     /** For the screenshot director. */
     static void selectTab(int index) {
@@ -241,6 +242,25 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         hits.add(new Hit(x, y, w, h, action, tip));
     }
 
+    /**
+     * A narrow button (the tab row, the mode row): the frame fills the width it is given and the label is shrunk just
+     * enough to fit inside it, so a longer word (Trabalhar, Trabajar) never runs over its neighbours.
+     */
+    private void fittedButton(GuiGraphicsExtractor g, int x, int y, int w, int h, Component label, boolean active,
+                              Runnable action, Component tip) {
+        boolean hover = hover(x, y, w, h);
+        BubieUi.button(g, theme(), font, x, y, w, h, Component.empty(), active, hover);
+        int tw = font.width(label);
+        float scale = tw > w - 4 ? (w - 4) / (float) tw : 1.0F;
+        g.pose().pushMatrix();
+        g.pose().translate(x + w / 2.0F, y + (h - 8 * scale) / 2.0F);
+        g.pose().scale(scale, scale);
+        int color = active ? theme().screenDeep() : hover ? theme().accentLight() : theme().accent();
+        g.text(font, label, (int) (-tw / 2.0F), 0, color, false);
+        g.pose().popMatrix();
+        hits.add(new Hit(x, y, w, h, action, tip));
+    }
+
     private static Component tip(String key, Object... args) {
         return Component.translatable("bubie.ui.tip." + key, args);
     }
@@ -273,34 +293,32 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
     }
 
     private void drawTabs(GuiGraphicsExtractor g) {
-        // tabs as wide as their labels, sharing what is left
+        // Tabs as wide as their labels plus a little air. Four words are wider than the panel in some languages, so
+        // the whole row is shrunk together instead of letting the labels touch: same padding everywhere.
         Tab[] tabs = Tab.values();
-        Component[] labels = new Component[tabs.length];
+        int n = tabs.length, gap = 1, pad = 4;
+        Component[] labels = new Component[n];
         int text = 0;
-        for (int i = 0; i < tabs.length; i++) {
+        for (int i = 0; i < n; i++) {
             labels[i] = Component.translatable("bubie.ui.tab." + tabs[i].name().toLowerCase());
             text += font.width(labels[i]);
         }
-        int space = PANEL_W - 6 - (tabs.length - 1), extra = Math.max(0, space - text) / tabs.length;
-        int x = PANEL_X + 3;
-        for (int i = 0; i < tabs.length; i++) {
+        int avail = PANEL_W - 6 - (n - 1) * gap;
+        int needed = text + n * pad * 2;
+        float scale = Math.min(1.0F, avail / (float) needed);
+        int x = PANEL_X + 3, left = avail;
+        for (int i = 0; i < n; i++) {
             Tab t = tabs[i];
-            int w = font.width(labels[i]) + extra;
-            if (i == tabs.length - 1) w = PANEL_X + 3 + space + (tabs.length - 1) - x;
-            button(g, x, PANEL_Y + 4, w, 13, labels[i], tab == t, () -> tab = t);
-            x += w + 1;
+            int w = i == n - 1 ? left : Math.max(12, Math.round((font.width(labels[i]) + pad * 2) * scale));
+            left -= w;
+            fittedButton(g, x, PANEL_Y + 4, w, 13, labels[i], tab == t, () -> tab = t, null);
+            x += w + gap;
         }
     }
 
+    /** The job itself: what it is and the options that belong to it (the mode lives in the Status tab). */
     private void drawJob(GuiGraphicsExtractor g, BubieEntity bubie, int x, int y) {
         int w = PANEL_W - 8;
-        label(g, Component.translatable("bubie.ui.mode"), x, y);
-        y += 10;
-        for (Mode mode : Mode.values()) {
-            button(g, x, y, w, 13, Component.translatable(mode.key()), bubie.getMode() == mode,
-                    () -> send(BubieCommandPayload.SET_MODE, mode.ordinal()), tip("mode." + mode.name().toLowerCase()));
-            y += 15;
-        }
         y += 4;
         label(g, Component.translatable("bubie.ui.job"), x, y);
         y += 10;
@@ -420,8 +438,29 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         int fw = LookTextures.SCREEN_W * 2, fh = LookTextures.SCREEN_H * 2;
         BubieUi.face(g, bubie.getLook(), bubie.getFace(), x + (w - fw) / 2, y + 2, 2);
         y += fh + 8;
-        button(g, x, y, w, 13, Component.translatable("bubie.ui.edit_look"), false, () -> minecraft.gui.setScreen(new LookScreen(this, bubie)));
-        y += 19;
+        button(g, x, y, w, 13, Component.translatable("bubie.ui.edit_look"), false,
+                () -> minecraft.gui.setScreen(new LookScreen(this, bubie)));
+        y += 17;
+
+        // Follow / Stay / Work in one row: the mode is the first thing you reach for
+        Mode[] modes = Mode.values();
+        int bw = (w - 2) / 3;
+        for (int i = 0; i < modes.length; i++) {
+            Mode mode = modes[i];
+            int bx = x + i * (bw + 1);
+            fittedButton(g, bx, y, i == modes.length - 1 ? x + w - bx : bw, 13, Component.translatable(mode.key()),
+                    bubie.getMode() == mode, () -> send(BubieCommandPayload.SET_MODE, mode.ordinal()),
+                    tip("mode." + mode.name().toLowerCase()));
+        }
+        y += 17;
+
+        // deliver what it carries to its Station, without leaving the home tab
+        if (bubie.getMode() != Mode.WORK && bubie.getHome() != null) {
+            button(g, x, y, w, 13, Component.translatable("bubie.ui.deliver_home"), false,
+                    () -> send(BubieCommandPayload.DELIVER_HOME, 0), tip("deliver_home"));
+            y += 15;
+        }
+
         Status status = bubie.getStatus();
         // with nothing to do, say what its job is looking for and where, instead of the plain "nothing to do"
         Component text = status == Status.NOTHING_TO_DO ? idleReason(bubie) : bubie.statusText();
@@ -436,16 +475,17 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
             y += 7;
         }
         y += 6;
-        label(g, Component.translatable("bubie.ui.energy"), x, y);
-        y += 10;
-        BubieUi.bar(g, theme(), x + 1, y, w - 2, 5, bubie.energyFraction(), theme().accent());
-        y += 9;
-        g.text(font, bubie.getEnergy() / 20 / 60 + " min", x, y, theme().accent(), false);
-        y += 13;
+
+        // vitals: health here, and how long the battery still lasts (the bar itself is always on the right panel)
         label(g, Component.translatable("bubie.ui.health"), x, y);
         y += 10;
         BubieUi.bar(g, theme(), x + 1, y, w - 2, 5, bubie.getHealth() / bubie.getMaxHealth(), BubieUi.GREEN);
-        y += 11;
+        y += 8;
+        g.text(font, bubie.getEnergy() / 20 / 60 + " min", x, y, theme().accent(), false);
+        y += 13;
+
+        // the chips, when the list still fits inside the panel
+        if (y + 18 > PANEL_Y + PANEL_H - 4) return;
         label(g, Component.translatable("bubie.ui.chips"), x, y);
         y += 10;
         boolean any = false;
