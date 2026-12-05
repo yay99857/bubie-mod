@@ -60,7 +60,7 @@ Any Bubie can play music for everyone nearby, whatever job it has. Open its menu
 - At 0 health it **shuts down** into its item, keeping everything. It runs from monsters and never dies.
 - A balloon over its head says what's wrong when it stops.
 - Hold **Alt + B** to see your own Bubies through walls, outlined in amber (any key you like in Controls).
-- **Name it** from its menu: click its name over the storage (a name tag works too).
+- **Name it** from its menu or in **Edit my Bubie** (a name tag works too).
 
 ## 🎨 Edit my Bubie
 Casing, hoodie and screen-light colours, 18 eyes, 10 mouths, and **Outfits** (first set: **Christmas**, with Santa and Elf 3D costumes), with a turning preview. Everyone on the server sees your look, and each Bubie's menu and buttons follow its casing colour.
@@ -84,9 +84,9 @@ Settings in `serverconfig/bubie-server.toml`.
 ## 📦 Versions
 | Minecraft | Loader | Bubie | Notes |
 |---|---|---|---|
-| **26.3** | NeoForge | 2.1.1 | Newest MC version |
-| **1.21.1** | NeoForge | 2.1.1 | Christmas outfits & casing-themed menus; the Bubie Pack's version |
-| 1.20.1 | Forge | 2.1.1 | Christmas outfits & casing-themed menus |
+| **26.3** | NeoForge | 2.2.0 | Newest MC version — doors, Courier Sort mode, Station redstone charging & auto-link |
+| **1.21.1** | NeoForge | 2.2.0 | Same features; the Bubie Pack's version |
+| 1.20.1 | Forge | 2.2.0 | Forge 1.20.1 backport with the full 2.2.0 feature set |
 
 The Builder needs **Base Blueprint** for the same Minecraft version.
 
