@@ -1,6 +1,7 @@
 package com.bubie.client;
 
 import com.bubie.entity.Face;
+import com.bubie.entity.JobType;
 import com.bubie.entity.Look;
 import com.bubie.entity.Mode;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
@@ -15,6 +16,8 @@ public class BubieRenderState extends ArmedEntityRenderState {
     public Look look = Look.DEFAULT;
     public Face face = Face.IDLE;
     public Mode mode = Mode.FOLLOW;
+    /** Its job, for the profession hat. */
+    public JobType job = JobType.LUMBERJACK;
     /** The glowing face texture for this frame (blinking and the music animation already picked). */
     @Nullable
     public Identifier faceTexture;

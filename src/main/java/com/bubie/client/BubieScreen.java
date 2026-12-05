@@ -3,6 +3,7 @@ package com.bubie.client;
 import com.bubie.entity.BubieEntity;
 import com.bubie.entity.CourierMode;
 import com.bubie.entity.DigFilter;
+import com.bubie.entity.DamageLog;
 import com.bubie.entity.JobType;
 import com.bubie.entity.MineMode;
 import com.bubie.entity.Mode;
@@ -11,6 +12,7 @@ import com.bubie.entity.WorkArea;
 import com.bubie.item.ChipType;
 import com.bubie.menu.BubieMenu;
 import com.bubie.network.BubieCommandPayload;
+import com.bubie.network.DummyLogPayload;
 import com.bubie.network.RenamePayload;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -78,6 +80,15 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
             if (hit.tip() != null && hit.contains(rx, ry)) {
                 g.setTooltipForNextFrame(font, font.split(hit.tip(), 170), mouseX, mouseY);
                 break;
+            }
+        }
+        // a hit in the Dummy's log, in full
+        if (tab == Tab.JOB) {
+            for (DummyRow row : dummyRows) {
+                if (row.contains(rx, ry)) {
+                    g.setTooltipForNextFrame(font, row.tip().stream().map(Component::getVisualOrderText).toList(), mouseX, mouseY);
+                    break;
+                }
             }
         }
         // what goes in an empty equipment slot
@@ -320,6 +331,7 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
     private void drawJob(GuiGraphicsExtractor g, BubieEntity bubie, int x, int y) {
         int w = PANEL_W - 8;
         y += 4;
+        dummyRows.clear();
         label(g, Component.translatable("bubie.ui.job"), x, y);
         y += 10;
         JobType job = bubie.getJob();
@@ -327,6 +339,12 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         button(g, x + w - 14, y, 14, 13, Component.literal("▶"), false, () -> send(BubieCommandPayload.SET_JOB, job.ordinal() + 1), tip("job"));
         BubieUi.button(g, theme(), font, x + 15, y, w - 30, 13, Component.translatable(job.key()), true, false);
         y += 17;
+        if (job == JobType.DUMMY) {
+            // the log needs the room: what a Dummy is goes in the tooltip of its name
+            hits.add(new Hit(x + 15, y - 17, w - 30, 13, () -> { }, Component.translatable(job.descriptionKey())));
+            drawDummyLog(g, bubie, x, y, w);
+            return;
+        }
         y = paragraph(g, Component.translatable(job.descriptionKey()), x, y, theme().accentLight());
         y += 4;
         if (job == JobType.DIGGER) {
@@ -356,6 +374,64 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
                         Component.translatable(m.tipKey()));
             }
         }
+    }
+
+    /** Rows of the Dummy's log the mouse is over, with their tooltips (filled while drawing). */
+    private final java.util.List<DummyRow> dummyRows = new java.util.ArrayList<>();
+
+    private record DummyRow(int x, int y, int w, int h, java.util.List<Component> tip) {
+        boolean contains(double mx, double my) {
+            return mx >= x && mx < x + w && my >= y && my < y + h;
+        }
+    }
+
+    /**
+     * The Dummy's log: the current streak (hits, total, damage per second, biggest hit), then every hit, newest first
+     * (damage, who, with what), and a button to start over. Hovering a hit shows all of it.
+     */
+    private void drawDummyLog(GuiGraphicsExtractor g, BubieEntity bubie, int x, int y, int w) {
+
+        java.util.List<DamageLog.Hit> hits = DummyLogPayload.hitsOf(bubie.getId());
+        long now = bubie.level().getGameTime();
+        DamageLog.Streak streak = DamageLog.streak(hits, now);
+        int bottom = PANEL_Y + PANEL_H - 4;
+        int clearY = bottom - 13;
+
+        label(g, Component.translatable("bubie.ui.dummy.streak"), x, y);
+        y += 10;
+        g.text(font, Component.translatable("bubie.ui.dummy.total", DamageLog.format(streak.total()), streak.hits()),
+                x, y, theme().accent(), false);
+        y += 10;
+        g.text(font, Component.translatable("bubie.ui.dummy.dps", DamageLog.format(streak.dps()),
+                DamageLog.format(streak.biggest())), x, y, theme().accentLight(), false);
+        y += 13;
+
+        label(g, Component.translatable("bubie.ui.dummy.log"), x, y);
+        y += 10;
+        if (hits.isEmpty()) {
+            paragraph(g, Component.translatable("bubie.ui.dummy.empty"), x, y, theme().dim());
+        }
+        for (DamageLog.Hit hit : hits) {
+            if (y + 10 > clearY - 2) break;
+            String amount = DamageLog.format(hit.amount());
+            int aw = font.width(amount);
+            g.text(font, amount, x, y, hit.amount() > 0 ? theme().accent() : theme().dim(), false);
+            String who = hit.attacker().isEmpty() ? Component.translatable("bubie.ui.dummy.world").getString() : hit.attacker();
+            String line = hit.weapon().isEmpty() ? who : who + " · " + hit.weapon();
+            int room = w - aw - 4;
+            if (font.width(line) > room) line = font.plainSubstrByWidth(line, room - font.width("…")) + "…";
+            g.text(font, line, x + aw + 4, y, theme().accentLight(), false);
+            long ago = Math.max(0, (now - hit.time()) / 20);
+            dummyRows.add(new DummyRow(x, y - 1, w, 10, java.util.List.of(
+                    Component.translatable("bubie.ui.dummy.tip.amount", amount, DamageLog.format(hit.raw())),
+                    Component.literal(who),
+                    Component.literal(hit.weapon().isEmpty() ? "—" : hit.weapon()),
+                    Component.translatable("bubie.ui.dummy.tip.type", hit.type()),
+                    Component.translatable("bubie.ui.dummy.tip.ago", ago))));
+            y += 10;
+        }
+        button(g, x, clearY, w, 13, Component.translatable("bubie.ui.dummy.clear"), false,
+                () -> send(BubieCommandPayload.CLEAR_DUMMY_LOG, 0), tip("dummy_clear"));
     }
 
     private static Component pos(BlockPos pos) {

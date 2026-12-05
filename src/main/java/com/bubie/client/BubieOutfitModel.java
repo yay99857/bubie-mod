@@ -103,22 +103,9 @@ public class BubieOutfitModel extends EntityModel<BubieRenderState> {
         maidBand.visible = outfit == Outfit.MAID;
 
         // mirror head & torso pose from BubieModel
-        head.yRot = state.yRot * Mth.DEG_TO_RAD;
-        head.xRot = state.xRot * Mth.DEG_TO_RAD * 0.5F;
-        head.y += Mth.sin(state.ageInTicks * 0.08F) * 0.25F;
-        if (state.mode == Mode.STAY) {
-            head.y += 3.0F;
-            torso.y += 3.0F;
-        }
-        if (state.face == Face.SLEEP) {
-            head.xRot = 0.3F;
-            head.y += 0.4F;
-        } else if (state.face == Face.MUSIC) {
-            float beat = state.ageInTicks * Mth.PI / 5.0F;
-            head.zRot = Mth.sin(beat * 0.5F) * 0.12F;
-            head.y += Math.abs(Mth.sin(beat)) * -0.6F;
-            torso.zRot = Mth.sin(beat * 0.5F) * 0.05F;
-        }
+        poseHead(head, state);
+        if (state.mode == Mode.STAY) torso.y += 3.0F;
+        if (state.face == Face.MUSIC) torso.zRot = Mth.sin(state.ageInTicks * Mth.PI / 5.0F * 0.5F) * 0.05F;
         if (state.swingAnimation > 0.0F) {
             torso.yRot = Mth.sin(state.swingAnimation * Mth.PI) * 0.15F;
         }
@@ -134,6 +121,22 @@ public class BubieOutfitModel extends EntityModel<BubieRenderState> {
         } else if (outfit == Outfit.MAID) {
             maidFrillLeft.zRot = sway;
             maidFrillRight.zRot = -sway;
+        }
+    }
+
+    /** The pose BubieModel gives its head (look, bob, sitting, sleeping, dancing), for models drawn on top of it. */
+    static void poseHead(ModelPart head, BubieRenderState state) {
+        head.yRot = state.yRot * Mth.DEG_TO_RAD;
+        head.xRot = state.xRot * Mth.DEG_TO_RAD * 0.5F;
+        head.y += Mth.sin(state.ageInTicks * 0.08F) * 0.25F;
+        if (state.mode == Mode.STAY) head.y += 3.0F;
+        if (state.face == Face.SLEEP) {
+            head.xRot = 0.3F;
+            head.y += 0.4F;
+        } else if (state.face == Face.MUSIC) {
+            float beat = state.ageInTicks * Mth.PI / 5.0F;
+            head.zRot = Mth.sin(beat * 0.5F) * 0.12F;
+            head.y += Math.abs(Mth.sin(beat)) * -0.6F;
         }
     }
 }

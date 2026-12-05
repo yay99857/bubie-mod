@@ -10,7 +10,9 @@ public enum JobType {
     /** Fights the monsters that come into its area, with the weapon in its tool slot; stays out at night. */
     GUARD,
     /** Cares for the animals of its area: shears sheep, milks cows, feeds pairs to breed and collects the drops. */
-    RANCHER;
+    RANCHER,
+    /** A training dummy: stands still, takes every hit (players' too) without losing health and logs the damage. */
+    DUMMY;
 
     /** Jobs that need a Program Chip when the server turns on advancedJobsNeedChip. */
     public boolean advanced() {

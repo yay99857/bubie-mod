@@ -27,7 +27,9 @@ public class BubieRenderer extends MobRenderer<BubieEntity, BubieRenderState, Bu
 
     public BubieRenderer(EntityRendererProvider.Context context) {
         super(context, new BubieModel(context.bakeLayer(BubieModel.LAYER)), 0.35F);
-        addLayer(new OutfitLayer(this, new BubieOutfitModel(context.bakeLayer(BubieOutfitModel.LAYER))));
+        addLayer(new OutfitLayer(this, new BubieOutfitModel(context.bakeLayer(BubieOutfitModel.LAYER)),
+                new BubieJobHatModel(context.bakeLayer(BubieJobHatModel.LAYER), false),
+                new BubieJobHatModel(context.bakeLayer(BubieJobHatModel.LAYER), true)));
         addLayer(new FaceLayer(this));
         addLayer(new ToolLayer(this));
     }
@@ -58,6 +60,7 @@ public class BubieRenderer extends MobRenderer<BubieEntity, BubieRenderState, Bu
         }
         state.look = bubie.getLook();
         state.mode = bubie.getMode();
+        state.job = bubie.getJob();
         state.face = bubie.getFace();
 
         boolean editing = bubie.previewLook != null;

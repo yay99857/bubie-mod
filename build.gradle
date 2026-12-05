@@ -42,6 +42,8 @@ neoForge {
             systemProperty 'bubie.shots', 'true'
             // -PdjShots: only the DJ scene (face, menu tab)
             if (project.hasProperty('djShots')) systemProperty 'bubie.djshots', project.property('djShots').toString()
+            // -PhatShots: only the profession hats and the Dummy's log
+            if (project.hasProperty('hatShots')) systemProperty 'bubie.hatshots', project.property('hatShots').toString()
             jvmArgument '-da'
             programArguments.addAll('--quickPlaySingleplayer', 'Shots', '--width', '1920', '--height', '1080')
         }

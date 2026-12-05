@@ -145,7 +145,9 @@ public class Bubie {
                 .playToServer(com.bubie.network.BubieInfoRequestPayload.TYPE, com.bubie.network.BubieInfoRequestPayload.STREAM_CODEC,
                         com.bubie.network.BubieInfoRequestPayload::handle)
                 .playToClient(com.bubie.network.BubieInfoPayload.TYPE, com.bubie.network.BubieInfoPayload.STREAM_CODEC,
-                        com.bubie.network.BubieInfoPayload::handle));
+                        com.bubie.network.BubieInfoPayload::handle)
+                .playToClient(com.bubie.network.DummyLogPayload.TYPE, com.bubie.network.DummyLogPayload.STREAM_CODEC,
+                        com.bubie.network.DummyLogPayload::handle));
         modBus.addListener(StationChunks::register);
         modBus.addListener(WirelessChunks::register);
         NeoForge.EVENT_BUS.addListener(WirelessChunks::onLogout);

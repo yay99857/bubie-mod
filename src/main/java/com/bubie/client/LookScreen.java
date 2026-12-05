@@ -146,6 +146,12 @@ public class LookScreen extends Screen {
         button(g, theme, mx, my, STAGE_X, BOTTOM_Y, 54, Component.translatable("bubie.look.random"), false,
                 () -> set(Look.random(bubie.getRandom())));
         button(g, theme, mx, my, STAGE_X + 58, BOTTOM_Y, 54, Component.translatable("bubie.look.default"), false, () -> set(Look.DEFAULT));
+        // with no outfit on, the hat of its job is on by default: this turns it off for a plain hoodie Bubie
+        if (tab == 1 && look.outfitType() == Outfit.NONE) {
+            button(g, theme, mx, my, STAGE_X + 116, BOTTOM_Y, 108,
+                    Component.translatable("bubie.look.job_hat"), !look.hideJobHat(),
+                    () -> set(look.withJobHat(look.hideJobHat())));
+        }
         button(g, theme, mx, my, W - 8 - bw * 2 - 4, BOTTOM_Y, bw, Component.translatable("gui.cancel"), false, this::onClose);
         button(g, theme, mx, my, W - 8 - bw, BOTTOM_Y, bw, Component.translatable("bubie.look.save"), true, this::save);
         g.pose().popMatrix();
