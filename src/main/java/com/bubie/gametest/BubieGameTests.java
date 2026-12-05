@@ -292,4 +292,26 @@ public class BubieGameTests {
         helper.assertTrue(saved.equals(santa), "the item keeps the outfit, got " + saved);
         helper.succeed();
     }
+
+    /** A lumberjack still deposits its logs into the chest even when another tree in the area is unreachable/blacklisted. */
+    @BubieTest(template = FIELD, timeoutTicks = 1600)
+    public static void lumberjackDepositsEvenWithBlacklistedTree(GameTestHelper helper) {
+        floor(helper, Blocks.GRASS_BLOCK);
+        BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
+        BlockPos good = new BlockPos(6, 1, 6);
+        for (int y = 0; y < 4; y++) helper.setBlock(good.above(y), Blocks.OAK_LOG);
+        helper.setBlock(good.above(4), leaves);
+        BlockPos bad = new BlockPos(12, 1, 12);
+        for (int y = 0; y < 4; y++) helper.setBlock(bad.above(y), Blocks.OAK_LOG);
+        helper.setBlock(bad.above(4), leaves);
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int y = 1; y <= 5; y++) {
+            if (dx == 0 && dz == 0) continue;
+            helper.setBlock(new BlockPos(12 + dx, y, 12 + dz), Blocks.BEDROCK);
+        }
+        helper.setBlock(new BlockPos(12, 6, 12), Blocks.BEDROCK);
+        BubieEntity bubie = bubie(helper, new BlockPos(4, 1, 6), JobType.LUMBERJACK, new ItemStack(Items.IRON_AXE),
+                new BlockPos(4, 1, 4), new BlockPos(13, 8, 13));
+        helper.succeedWhen(() -> helper.assertTrue(inChest(helper, Items.OAK_LOG) >= 4,
+                "4 logs deposited despite unreachable tree; status=" + bubie.getStatus() + ", carrying=" + bubie.storage().getItems()));
+    }
 }

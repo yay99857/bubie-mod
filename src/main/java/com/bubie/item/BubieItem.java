@@ -2,6 +2,7 @@ package com.bubie.item;
 
 import com.bubie.Bubie;
 import com.bubie.BubieConfig;
+import com.bubie.block.StationBlock;
 import com.bubie.data.BubieRegistry;
 import com.bubie.entity.BubieEntity;
 import com.bubie.entity.JobType;
@@ -95,6 +96,13 @@ public class BubieItem extends Item {
             return InteractionResult.FAIL;
         }
         server.addFreshEntity(bubie);
+        if (bubie.getHome() == null) {
+            BlockPos clicked = context.getClickedPos();
+            BlockPos station = level.getBlockState(clicked).is(Bubie.STATION.get()) ? clicked : StationBlock.findNearest(level, pos);
+            if (station != null) bubie.setHome(station);
+        } else {
+            bubie.reportToTrackerNow();
+        }
         registry.add(player.getUUID(), bubie.getUUID());
         bubie.showMood(com.bubie.entity.Face.HAPPY, 60);
         server.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.NEUTRAL, 0.6F, 1.8F);

@@ -6,7 +6,9 @@ import com.bubie.entity.Look;
 import com.bubie.entity.Outfit;
 import com.bubie.entity.OutfitSet;
 import com.bubie.network.BubieCommandPayload;
+import com.bubie.network.RenamePayload;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -25,7 +27,8 @@ import java.util.List;
  * casing colour being tried on, in real time.
  */
 public class LookScreen extends Screen {
-    private static final int W = 324, H = 212, STAGE_X = 8, STAGE_Y = 20, STAGE_W = 112, STAGE_H = 160, RIGHT = 130;
+    private static final int W = 324, H = 212, STAGE_X = 8, STAGE_Y = 20, STAGE_W = 112, STAGE_H = 140, RIGHT = 130;
+    private static final int NAME_Y = STAGE_Y + STAGE_H + 5, NAME_H = 14;
     private static final int TAB_Y = 4, TAB_H = 14, CONTENT_Y = 24, BOTTOM_Y = H - 24;
 
     private record Hit(int x, int y, int w, int h, Runnable action, Component tip) {
@@ -37,6 +40,9 @@ public class LookScreen extends Screen {
     private final Screen parent;
     private final BubieEntity bubie;
     private final List<Hit> hits = new ArrayList<>();
+    private final String initialName;
+    private String draftName;
+    private EditBox nameBox;
     private Look look;
     private int left, top;
     private int tab;
@@ -52,6 +58,8 @@ public class LookScreen extends Screen {
         this.parent = parent;
         this.bubie = bubie;
         this.look = bubie.getSavedLook();
+        this.initialName = bubie.hasCustomName() ? bubie.getCustomName().getString() : "";
+        this.draftName = initialName;
     }
 
     @Override
@@ -59,6 +67,12 @@ public class LookScreen extends Screen {
         left = (width - W) / 2;
         top = (height - H) / 2;
         bubie.previewLook = look;
+        nameBox = new EditBox(font, left + STAGE_X, top + NAME_Y, STAGE_W, NAME_H, Component.translatable("bubie.ui.rename"));
+        nameBox.setMaxLength(BubieEntity.MAX_NAME);
+        nameBox.setHint(Component.translatable("bubie.ui.rename"));
+        nameBox.setValue(draftName);
+        nameBox.setResponder(s -> draftName = s);
+        addWidget(nameBox);
     }
 
     private void set(Look next) {
@@ -89,6 +103,10 @@ public class LookScreen extends Screen {
     private void save() {
         net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
                 new BubieCommandPayload(bubie.getId(), BubieCommandPayload.SET_LOOK, look.pack()));
+        if (!draftName.trim().equals(initialName)) {
+            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
+                    new RenamePayload(bubie.getId(), draftName));
+        }
         onClose();
     }
 
@@ -131,6 +149,8 @@ public class LookScreen extends Screen {
         button(g, theme, mx, my, W - 8 - bw * 2 - 4, BOTTOM_Y, bw, Component.translatable("gui.cancel"), false, this::onClose);
         button(g, theme, mx, my, W - 8 - bw, BOTTOM_Y, bw, Component.translatable("bubie.look.save"), true, this::save);
         g.pose().popMatrix();
+
+        if (nameBox != null) nameBox.extractRenderState(g, mouseX, mouseY, partialTick);
 
         for (Hit hit : hits) {
             if (hit.tip() != null && hit.contains(mx, my)) g.setTooltipForNextFrame(font, hit.tip(), mouseX, mouseY);
@@ -223,7 +243,7 @@ public class LookScreen extends Screen {
     }
 
     private void drawBubie(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-        float scale = 92.0F;
+        float scale = 82.0F;
         var renderer = minecraft.getEntityRenderDispatcher().getRenderer(bubie);
         var state = renderer.createRenderState(bubie, 1.0F);
         state.shadowPieces.clear();
@@ -235,8 +255,8 @@ public class LookScreen extends Screen {
         }
         Quaternionf pose = new Quaternionf().rotateZ(Mth.PI).rotateX(-0.18F);
         Quaternionf camera = new Quaternionf().rotateX(-0.18F);
-        // feet 30 px above the bottom of the stage (the picture's origin is its centre)
-        Vector3f feet = new Vector3f(0, (h / 2.0F - 30.0F) / scale, 0);
+        // feet 24 px above the bottom of the stage (the picture's origin is its centre)
+        Vector3f feet = new Vector3f(0, (h / 2.0F - 24.0F) / scale, 0);
         g.entity(state, scale, feet, pose, camera, x, y, x + w, y + h);
     }
 
@@ -294,6 +314,15 @@ public class LookScreen extends Screen {
 
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        if (nameBox != null) {
+            if (nameBox.mouseClicked(event, doubleClick)) {
+                setFocused(nameBox);
+                nameBox.setFocused(true);
+                return true;
+            }
+            nameBox.setFocused(false);
+            if (getFocused() == nameBox) setFocused(null);
+        }
         double mouseX = event.x(), mouseY = event.y();
         int button = event.button();
         double mx = mouseX - left, my = mouseY - top;
@@ -312,6 +341,20 @@ public class LookScreen extends Screen {
             }
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if (nameBox != null && nameBox.isFocused()) {
+            if (event.isConfirmation() || event.isEscape()) {
+                nameBox.setFocused(false);
+                setFocused(null);
+            } else {
+                nameBox.keyPressed(event);
+            }
+            return true;
+        }
+        return super.keyPressed(event);
     }
 
     @Override

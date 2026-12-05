@@ -80,4 +80,57 @@ public class TrackerGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         helper.succeed();
     }
+
+    /** Putting redstone in a Station fills its internal FE battery without any tech mods and charges a nearby Bubie. */
+    @BubieTest(template = BubieGameTests.FIELD, timeoutTicks = 200)
+    public static void stationChargesFromRedstoneWithoutTechMods(GameTestHelper helper) {
+        BubieGameTests.floor(helper, Blocks.STONE);
+        helper.setBlock(STATION, Bubie.STATION.get());
+        var station = helper.getBlockEntity(STATION, com.bubie.block.StationBlockEntity.class);
+        station.setStack(com.bubie.block.StationBlockEntity.FUEL, new ItemStack(net.minecraft.world.item.Items.REDSTONE, 2));
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(7, 1, 5));
+        bubie.setMode(Mode.STAY);
+        bubie.setEnergy(0);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(station.energy().getAmountAsLong() > 0, "station FE charged from redstone, is " + station.energy().getAmountAsLong());
+            helper.assertTrue(bubie.getEnergy() >= 1200, "nearby Bubie charged from station, energy " + bubie.getEnergy());
+        });
+    }
+
+    /** Placing a Station adopts the player's nearby un-homed Bubies and reports them to the tracker immediately. */
+    @BubieTest(template = BubieGameTests.FIELD, timeoutTicks = 40)
+    public static void stationAutoLinksNearbyBubieOnPlacement(GameTestHelper helper) {
+        BubieGameTests.floor(helper, Blocks.STONE);
+        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "StationOwner"));
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(4, 1, 4));
+        bubie.setOwnerUUID(player.getUUID());
+        bubie.setMode(Mode.STAY);
+        helper.setBlock(STATION, Bubie.STATION.get());
+        BlockPos stationPos = helper.absolutePos(STATION);
+        Bubie.STATION.get().setPlacedBy(helper.getLevel(), stationPos, helper.getBlockState(STATION), player,
+                new ItemStack(Bubie.STATION_ITEM.get()));
+        helper.assertTrue(stationPos.equals(bubie.getHome()), "placing a Station links nearby un-homed Bubie, home=" + bubie.getHome());
+        String dim = helper.getLevel().dimension().identifier().toString();
+        BubieRegistry registry = BubieRegistry.get(helper.getLevel().getServer());
+        helper.assertTrue(registry.livingAt(dim, stationPos).size() == 1, "immediately visible in the tracker");
+        bubie.discard();
+        helper.succeed();
+    }
+
+    /** FixedSlot mutating its returned stack (as shift-click stacking does) writes the new count back to the handler. */
+    @BubieTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    public static void stationFuelSlotKeepsStackedRedstone(GameTestHelper helper) {
+        BubieGameTests.floor(helper, Blocks.STONE);
+        helper.setBlock(STATION, Bubie.STATION.get());
+        var station = helper.getBlockEntity(STATION, com.bubie.block.StationBlockEntity.class);
+        var slot = new com.bubie.menu.FixedSlot(station.items(), com.bubie.block.StationBlockEntity.FUEL, 0, 0);
+        slot.set(new ItemStack(net.minecraft.world.item.Items.REDSTONE, 4));
+        ItemStack current = slot.getItem();
+        current.setCount(12);
+        slot.setChanged();
+        helper.assertTrue(station.stackIn(com.bubie.block.StationBlockEntity.FUEL).getCount() == 12,
+                "stacked redstone saved to handler, got " + station.stackIn(com.bubie.block.StationBlockEntity.FUEL).getCount());
+        helper.succeed();
+    }
 }

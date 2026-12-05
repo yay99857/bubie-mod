@@ -32,12 +32,13 @@ public class BubieRegistry extends SavedData {
      *
      * @param doing the job's ordinal while working, else -1 - the mode's ordinal
      */
-    public record Sighting(String name, String dimension, long pos, long home, int doing, int status, int face, int energy,
-                           int look) {
+    public record Sighting(String name, String dimension, String homeDimension, long pos, long home, int doing, int status,
+                           int face, int energy, int look) {
         CompoundTag save() {
             CompoundTag tag = new CompoundTag();
             tag.putString("Name", name);
             tag.putString("Dim", dimension);
+            tag.putString("HomeDim", homeDimension);
             tag.putLong("Pos", pos);
             tag.putLong("Home", home);
             tag.putInt("Doing", doing);
@@ -49,7 +50,9 @@ public class BubieRegistry extends SavedData {
         }
 
         static Sighting load(CompoundTag tag) {
-            return new Sighting(tag.getStringOr("Name", ""), tag.getStringOr("Dim", ""), tag.getLongOr("Pos", 0L), tag.getLongOr("Home", 0L),
+            String dim = tag.getStringOr("Dim", "");
+            String homeDim = tag.contains("HomeDim") ? tag.getStringOr("HomeDim", dim) : dim;
+            return new Sighting(tag.getStringOr("Name", ""), dim, homeDim, tag.getLongOr("Pos", 0L), tag.getLongOr("Home", 0L),
                     tag.getIntOr("Doing", 0), tag.getIntOr("Status", 0), tag.getIntOr("Face", 0), tag.getIntOr("Energy", 0), tag.getIntOr("Look", 0));
         }
     }
@@ -68,7 +71,7 @@ public class BubieRegistry extends SavedData {
     public java.util.List<Sighting> livingAt(String dimension, net.minecraft.core.BlockPos station) {
         long home = station.asLong();
         java.util.List<Sighting> list = new java.util.ArrayList<>();
-        for (Sighting s : sightings.values()) if (s.home() == home && s.dimension().equals(dimension)) list.add(s);
+        for (Sighting s : sightings.values()) if (s.home() == home && s.homeDimension().equals(dimension)) list.add(s);
         list.sort(java.util.Comparator.comparing(Sighting::name).thenComparingLong(Sighting::pos));
         return list;
     }
