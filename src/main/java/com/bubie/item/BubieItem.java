@@ -114,6 +114,7 @@ public class BubieItem extends Item {
             return;
         }
         tooltip.add(Component.translatable("item.bubie.bubie.off").withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.translatable("bubie.tooltip.pick_up").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("bubie.tooltip.job",
                 Component.translatable(JobType.byId(data.getByte("Job")).key())).withStyle(ChatFormatting.GRAY));
         int max = BubieConfig.SPEC.isLoaded() ? BubieConfig.MAX_ENERGY.get() : 48000;

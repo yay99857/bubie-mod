@@ -4,6 +4,7 @@
   "item.bubie.bubie": "Bubie",
   "item.bubie.bubie.new": "Click the ground to switch your Bubie on.",
   "item.bubie.bubie.off": "Switched off: click the ground to turn it back on",
+  "bubie.tooltip.pick_up": "Sneak with an empty hand on a placed Bubie to pick it up, with everything inside.",
   "item.bubie.bubie_clipboard": "Bubie Clipboard",
   "item.bubie.bubie_clipboard.how1": "Click 2 blocks: the corners of the area",
   "item.bubie.bubie_clipboard.how2": "Shift + click: a chest (drop-off) or Station (home)",

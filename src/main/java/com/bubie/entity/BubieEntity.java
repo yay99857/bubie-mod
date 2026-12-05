@@ -1008,7 +1008,14 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     /** Machines that attack as fake players (mob crushers, deployers, turrets) leave Bubies alone. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // nothing a player does hurts a Bubie: no more killing it by accident (sneak + empty hand picks it up)
+        if (source.getEntity() instanceof Player || source.getDirectEntity() instanceof Player) return false;
         if (source.getEntity() instanceof FakePlayer) return false;
+        // an arrow or a trident the player shot comes from a projectile, not from the player
+        if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow
+                && arrow.getOwner() instanceof Player) return false;
+        if (source.getEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow
+                && arrow.getOwner() instanceof Player) return false;
         return super.hurt(source, amount);
     }
 

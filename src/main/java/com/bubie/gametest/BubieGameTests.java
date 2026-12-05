@@ -540,4 +540,22 @@ public class BubieGameTests {
         }
         return n;
     }
+
+    /** A player's hit is ignored (the user complaint: "I keep killing him"); the rest of the world can still hurt it. */
+    @GameTest(template = FIELD, timeoutTicks = 100)
+    public static void playersCannotHurtTheBubie(GameTestHelper helper) {
+        floor(helper, Blocks.STONE);
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(7, 1, 7));
+        net.minecraft.server.level.ServerPlayer player =
+                net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(helper.getLevel());
+        float before = bubie.getHealth();
+        helper.assertTrue(!bubie.hurt(helper.getLevel().damageSources().playerAttack(player), 100.0F),
+                "a player's sword does nothing");
+        helper.assertTrue(!bubie.hurt(helper.getLevel().damageSources().playerAttack(player), 100.0F)
+                && bubie.getHealth() == before, "and it keeps its health");
+        helper.assertTrue(bubie.hurt(helper.getLevel().damageSources().magic(), 3.0F) && bubie.getHealth() < before,
+                "the world can still hurt it, so it still shuts down into its item");
+        helper.succeed();
+    }
+
 }

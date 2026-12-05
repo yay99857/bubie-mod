@@ -4,6 +4,7 @@
   "item.bubie.bubie": "Bubie",
   "item.bubie.bubie.new": "Clique no chão para ligar seu Bubie.",
   "item.bubie.bubie.off": "Desligado: clique no chão para ligar de novo",
+  "bubie.tooltip.pick_up": "Agache com a mão vazia num Bubie colocado no chão para pegá-lo de volta, com tudo dentro.",
   "item.bubie.bubie_clipboard": "Prancheta do Bubie",
   "item.bubie.bubie_clipboard.how1": "Clique em 2 blocos: os cantos da área",
   "item.bubie.bubie_clipboard.how2": "Shift + clique: baú (entrega) ou Estação (casa)",
