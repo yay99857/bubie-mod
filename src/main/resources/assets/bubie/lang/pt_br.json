@@ -230,7 +230,7 @@
   "item.bubie.chip_program.desc": "Libera as tarefas de Minerador, Construtor, Entregador e Guarda, nos servidores que exigem.",
   "bubie.job.guard": "Guarda",
   "bubie.job.guard.desc": "Enfrenta os monstros que entram na área dele (deixa os creepers em paz) com a arma do slot de ferramenta e junta o que eles largam. Fica de vigia à noite.",
-  "bubie.job.rancher": "Fazendeiro",
+  "bubie.job.rancher": "Pecuarista",
   "bubie.job.rancher.desc": "Cuida dos animais da área: tosquia ovelhas, ordenha vacas e coguvacas, alimenta casais para reproduzir (até 12 animais) e junta os drops. Guarda tesoura, baldes, tigelas e ração.",
   "bubie.look.job_hat": "Chapéu da profissão",
   "bubie.job.dummy": "Boneco",
