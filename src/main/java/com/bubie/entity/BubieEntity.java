@@ -36,8 +36,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -120,6 +122,8 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
 
     private final BubieInventory inventory = new BubieInventory(this);
     private final JobRunner runner = new JobRunner(this);
+    /** What it was hit with while working as a Dummy (not saved: a fresh log after a reload). */
+    private final DamageLog damageLog = new DamageLog();
     private final Dj dj = new Dj(this);
     private double energyDebt;
     /** The dimension its Station is in, so a Bubie moved to another world does not walk to the same coordinates there. */
@@ -662,6 +666,20 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         return stack.getItem() instanceof RecordItem;
     }
 
+    public DamageLog damageLog() {
+        return damageLog;
+    }
+
+    /** Working as a training Dummy: everyone may hit it, nothing takes its health, every hit is logged. */
+    public boolean isDummy() {
+        return getMode() == Mode.WORK && getJob() == JobType.DUMMY;
+    }
+
+    /** A hit the Dummy takes and logs: anything but what ends any entity (/kill, the void). */
+    private boolean dummyHit(DamageSource source) {
+        return isDummy() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+    }
+
     public JobRunner runner() {
         return runner;
     }
@@ -1027,6 +1045,7 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         // nothing a player does hurts a Bubie: no more killing it by accident (sneak + empty hand picks it up)
+        if (dummyHit(source)) return super.hurt(source, amount); // a Dummy is there to be hit, by players most of all
         if (source.getEntity() instanceof Player || source.getDirectEntity() instanceof Player) return false;
         if (source.getEntity() instanceof FakePlayer) return false;
         // an arrow or a trident the player shot comes from a projectile, not from the player
@@ -1035,6 +1054,64 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         if (source.getEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow
                 && arrow.getOwner() instanceof Player) return false;
         return super.hurt(source, amount);
+    }
+
+    /**
+     * A Dummy takes the hit as the game works it out (armor, enchantments, the moments of invulnerability after a hit,
+     * other mods' damage events), logs what would have come off its health, and keeps all of it.
+     */
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        if (!dummyHit(source)) {
+            super.actuallyHurt(source, amount);
+            return;
+        }
+        // the damage that lands is read where it would come off the health (setHealth below): health stops at 0, so
+        // reading it afterwards would cut a hit bigger than its health short
+        dummyLanded = 0.0F;
+        measuringHit = true;
+        try {
+            super.actuallyHurt(source, amount);
+        } finally {
+            measuringHit = false;
+        }
+        setHealth(getMaxHealth());
+        logHit(source, amount, Math.max(0.0F, dummyLanded));
+    }
+
+    /** While a Dummy takes a hit: what it would have lost, instead of losing it. */
+    private boolean measuringHit;
+    private float dummyLanded;
+
+    @Override
+    public void setHealth(float health) {
+        if (measuringHit) {
+            dummyLanded += getHealth() - health;
+            return;
+        }
+        super.setHealth(health);
+    }
+
+    private void logHit(DamageSource source, float raw, float landed) {
+        Entity attacker = source.getEntity(), direct = source.getDirectEntity();
+        String who = attacker != null ? attacker.getName().getString() : "";
+        // what it was hit with: the attacker's hand for a melee hit, or the projectile
+        ItemStack weaponStack = attacker instanceof LivingEntity living && direct == attacker ? living.getMainHandItem() : null;
+        String weapon = "";
+        if (weaponStack != null && !weaponStack.isEmpty()) weapon = weaponStack.getHoverName().getString();
+        else if (direct != null && direct != attacker) weapon = direct.getName().getString();
+        damageLog.add(new DamageLog.Hit(level().getGameTime(), who, weapon, source.getMsgId(), landed, raw));
+        if (attacker instanceof ServerPlayer player) {
+            DamageLog.Streak streak = DamageLog.streak(damageLog.hits(), level().getGameTime());
+            player.displayClientMessage(Component.translatable("bubie.dummy.hit", DamageLog.format(landed),
+                    DamageLog.format(streak.total()), DamageLog.format(streak.dps())), true);
+        }
+    }
+
+    /** A Dummy stays where it was put. */
+    @Override
+    public void knockback(double strength, double x, double z) {
+        if (!isDummy()) super.knockback(strength, x, z);
     }
 
     @Override

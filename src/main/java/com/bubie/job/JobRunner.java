@@ -211,6 +211,13 @@ public class JobRunner {
             case COURIER -> new CourierJob(bubie, area);
             case GUARD -> new GuardJob(bubie, area);
             case RANCHER -> new RancherJob(bubie, area);
+            // never built: a Dummy stands still before any job is made (see tick)
+            case DUMMY -> new Job(bubie, area) {
+                @Override
+                public boolean isTarget(ServerLevel level, BlockPos pos, BlockState state) {
+                    return false;
+                }
+            };
         };
     }
 
@@ -221,6 +228,12 @@ public class JobRunner {
         tickChestLid();
         if (delivering) {
             deliverStep();
+            return;
+        }
+        if (bubie.getJob() == JobType.DUMMY) {
+            // a training dummy: no area, chest or energy needed, it just stands there and takes the hits
+            if (job != null) reset();
+            idle(Status.TRAINING);
             return;
         }
         if (bubie.getJob() == JobType.BUILDER

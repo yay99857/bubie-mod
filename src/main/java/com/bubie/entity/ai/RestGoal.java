@@ -44,7 +44,7 @@ public class RestGoal extends Goal {
 
     private boolean night() {
         // the Guard's work is the night
-        return BubieConfig.REST_AT_NIGHT.get() && bubie.level().isNight() && bubie.getJob() != JobType.GUARD;
+        return BubieConfig.REST_AT_NIGHT.get() && bubie.level().isNight() && bubie.getJob() != JobType.GUARD && !bubie.isDummy();
     }
 
     /** With a Station (in this world) to charge at. */
