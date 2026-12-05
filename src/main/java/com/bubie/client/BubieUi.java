@@ -86,8 +86,35 @@ public final class BubieUi {
         }
     }
 
+    /** Side of the little camera and info buttons, in pixels. */
+    public static final int CAM_ICON = 12;
+
+    /** The little "i" info button beside the camera button in the tracker. */
+    public static void infoIcon(GuiGraphicsExtractor g, int x, int y, boolean hover) {
+        int s = CAM_ICON;
+        int fg = hover ? AMBER_LIGHT : AMBER;
+        g.fill(x, y, x + s, y + s, hover ? AMBER : SCREEN_DEEP);
+        g.fill(x + 1, y + 1, x + s - 1, y + s - 1, SCREEN);
+        g.fill(x + 5, y + 2, x + 7, y + 4, fg); // dot of 'i'
+        g.fill(x + 5, y + 5, x + 7, y + 9, fg); // stem of 'i'
+        g.fill(x + 4, y + 9, x + 8, y + 10, fg); // base serif
+    }
+
     private BubieUi() {
     }
+
+    /** The little camera button used by the tracker rows and by the camera view's close button. */
+    public static void camIcon(GuiGraphicsExtractor g, int x, int y, boolean active, boolean hover, boolean live) {
+        int cam = CAM_ICON;
+        int body = active ? AMBER_LIGHT : live ? (hover ? AMBER_LIGHT : AMBER) : SCREEN_LINE;
+        g.fill(x, y, x + cam, y + cam, active ? RED : hover && live ? AMBER : SCREEN_DEEP);
+        g.fill(x + 1, y + 1, x + cam - 1, y + cam - 1, SCREEN);
+        g.fill(x + 4, y + 2, x + 8, y + 4, body); // viewfinder
+        g.fill(x + 2, y + 4, x + 10, y + 10, body); // camera body
+        g.fill(x + 5, y + 6, x + 8, y + 9, SCREEN_DEEP); // lens
+        if (active) g.fill(x + 9, y + 2, x + 11, y + 4, RED);
+    }
+
 
     /** The casing: outline, light top-left edge, shaded bottom-right edge, stepped corners. */
     public static void casing(GuiGraphicsExtractor g, int x, int y, int w, int h) {

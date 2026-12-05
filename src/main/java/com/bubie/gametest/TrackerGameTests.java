@@ -51,6 +51,7 @@ public class TrackerGameTests {
                     helper.getLevel().dimension(), station, helper.getLevel().dimension()).bubies();
             helper.assertTrue(sent.size() == 1 && sent.get(0).blockPos().equals(bubie.blockPosition()) && !sent.get(0).elsewhere(),
                     "the tracker shows it here, in this dimension");
+            helper.assertTrue(sent.get(0).id() == bubie.getId(), "the entry carries the entity id, got " + sent.get(0).id());
         }).thenExecute(bubie::discard).thenExecuteAfter(1, () ->
                 helper.assertTrue(registry.livingAt(dimension, station).isEmpty(), "a Bubie that is gone is no longer tracked")
         ).thenSucceed();

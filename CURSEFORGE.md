@@ -83,7 +83,7 @@ Multiple Bubies in the same area automatically split work without fighting over 
 
 | Minecraft | Loader | Bubie | Notes |
 |---|---|---|---|
-| **26.3** | NeoForge | 2.3.0 | Latest MC — Maid outfit, Rancher job, companion torches & deliver button, 3D Station (the Station screens and the camera POV are still 2.2.0 on this version) |
+| **26.3** | NeoForge | 2.3.0 | Latest MC — Maid outfit, Rancher job, companion torches & deliver button, 3D Station & live Bubie Cam |
 | **1.21.1** | NeoForge | 2.3.0 | Main version — Maid outfit, Rancher job, companion torches & "deliver to Station" button, 3D Station & live Bubie Cam |
 | **1.20.1** | Forge | 2.2.0 | Full 2.2.0 feature backport |
 
