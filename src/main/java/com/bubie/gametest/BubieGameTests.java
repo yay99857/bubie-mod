@@ -539,26 +539,6 @@ public class BubieGameTests {
                 "4 logs deposited despite unreachable tree; status=" + bubie.getStatus() + ", carrying=" + bubie.storage().getItems()));
     }
 
-    /**
-     * The profession hat flag rides in the packed look (bit 27) and in the save, and an older int without it reads as
-     * "show the hat", which is what every existing Bubie gets.
-     */
-    @GameTest(template = FIELD, timeoutTicks = 20)
-    public static void jobHatFlagSurvivesPackAndSave(GameTestHelper helper) {
-        com.bubie.entity.Look plain = new com.bubie.entity.Look(2, 3, 1, 4, 5);
-        helper.assertTrue(!plain.hideJobHat(), "a fresh look shows the hat of its job");
-        helper.assertTrue(com.bubie.entity.Look.unpack(plain.pack()).equals(plain), "and packs into the same look");
-        com.bubie.entity.Look hidden = plain.withJobHat(false);
-        helper.assertTrue(hidden.hideJobHat(), "the toggle hides it");
-        com.bubie.entity.Look read = com.bubie.entity.Look.unpack(hidden.pack());
-        helper.assertTrue(read.hideJobHat() && read.shell() == 2 && read.cloth() == 3 && read.outfit() == 0,
-                "the flag packs in bit 27 without moving the rest");
-        helper.assertTrue(com.bubie.entity.Look.load(hidden.save()).hideJobHat(), "and survives a save");
-        helper.assertTrue(!com.bubie.entity.Look.load(plain.save()).hideJobHat(), "while the default saves nothing");
-        helper.succeed();
-    }
-
-
     /** A player's hit is ignored (the user complaint: "I keep killing him"); the rest of the world can still hurt it. */
     @GameTest(template = FIELD, timeoutTicks = 100)
     public static void playersCannotHurtTheBubie(GameTestHelper helper) {

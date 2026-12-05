@@ -37,7 +37,6 @@ public final class ClientSetup {
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(BubieModel.LAYER, BubieModel::createLayer);
         event.registerLayerDefinition(BubieOutfitModel.LAYER, BubieOutfitModel::createLayer);
-        event.registerLayerDefinition(BubieJobHatModel.LAYER, BubieJobHatModel::createLayer);
     }
 
     @SubscribeEvent

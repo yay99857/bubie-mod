@@ -26,8 +26,7 @@ public class BubieRenderer extends MobRenderer<BubieEntity, BubieModel> {
 
     public BubieRenderer(EntityRendererProvider.Context context) {
         super(context, new BubieModel(context.bakeLayer(BubieModel.LAYER)), 0.35F);
-        addLayer(new OutfitLayer(this, new BubieOutfitModel(context.bakeLayer(BubieOutfitModel.LAYER)),
-                new BubieJobHatModel(context.bakeLayer(BubieJobHatModel.LAYER))));
+        addLayer(new OutfitLayer(this, new BubieOutfitModel(context.bakeLayer(BubieOutfitModel.LAYER))));
         addLayer(new FaceLayer(this));
         addLayer(new ToolLayer(this, context.getItemInHandRenderer()));
     }
