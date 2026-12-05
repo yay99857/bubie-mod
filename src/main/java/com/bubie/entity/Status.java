@@ -9,7 +9,9 @@ public enum Status {
     FETCHING(false), NO_BLUEPRINT(true), NO_MATERIAL(true),
     CARRYING(false), STUCK(true),
     NEEDS_PROGRAM(true), GUARDING(false), ON_GUARD(false),
-    TOOL_NO_ENERGY(true);
+    TOOL_NO_ENERGY(true),
+    /** Working as a Dummy: standing still, waiting to be hit. */
+    TRAINING(false);
 
     /** Problems the player must fix: the Bubie shows a 404 face and a balloon. */
     public final boolean problem;

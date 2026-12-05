@@ -21,7 +21,8 @@ public class BubieFleeGoal extends AvoidEntityGoal<Monster> {
         // a working Guard stands its ground (it still runs when it is almost broken)
         boolean guarding = bubie.getMode() == Mode.WORK && bubie.getJob() == JobType.GUARD
                 && bubie.getHealth() > bubie.getMaxHealth() * 0.25F;
-        return bubie.getMode() != Mode.STAY && !guarding && super.canUse();
+        // a Dummy is there to be hit: it does not run from monsters either
+        return bubie.getMode() != Mode.STAY && !guarding && !bubie.isDummy() && super.canUse();
     }
 
     @Override

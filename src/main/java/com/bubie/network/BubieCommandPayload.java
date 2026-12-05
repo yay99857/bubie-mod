@@ -22,7 +22,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record BubieCommandPayload(int entityId, int command, int value) implements CustomPacketPayload {
     public static final int SET_MODE = 0, SET_JOB = 1, TOGGLE_FILTER = 2, SET_MINE_MODE = 3,
             CLEAR_AREA = 4, CLEAR_CHEST = 5, CLEAR_HOME = 6, SET_LOOK = 7,
-            DJ_TOGGLE = 8, DJ_VOLUME = 11, SET_RADIUS = 14, SET_COURIER_MODE = 15, DELIVER_HOME = 16;
+            DJ_TOGGLE = 8, DJ_VOLUME = 11, SET_RADIUS = 14, SET_COURIER_MODE = 15, DELIVER_HOME = 16,
+            CLEAR_DUMMY_LOG = 17;
 
     public static final Type<BubieCommandPayload> TYPE = new Type<>(Bubie.id("command"));
     public static final StreamCodec<ByteBuf, BubieCommandPayload> STREAM_CODEC = StreamCodec.composite(
@@ -61,6 +62,7 @@ public record BubieCommandPayload(int entityId, int command, int value) implemen
                 case CLEAR_AREA -> bubie.setArea(null);
                 case CLEAR_CHEST -> bubie.setChest(null);
                 case CLEAR_HOME -> bubie.setHome(null);
+                case CLEAR_DUMMY_LOG -> bubie.damageLog().clear();
                 case SET_LOOK -> {
                     bubie.setLook(Look.unpack(v));
                     bubie.showMood(Face.HAPPY, 60);

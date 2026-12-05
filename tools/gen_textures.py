@@ -542,7 +542,180 @@ def outfit_maid_3d():
     img.save("entity", "outfit", "maid_3d.png")
 
 
+
+# ------------------------------------------------------------------ profession hats
+# client/BubieJobHatModel.java draws these boxes; HAT_BOXES is the one list of them, in the model's order. The head of
+# the Bubie is the box x -6..6, y -8..0, z -4..4 (screen at z -4): every hat reaches 0.5 below y -8 so it sits on the
+# CRT instead of floating over it. texOffs are packed here (pack_hats) and printed for the model: run with --java.
+HAT_BOXES = [
+    # name,           x,     y,     z,    w, h,  d
+    ("straw_brim",   -9.0,  -8.5,  -7.0, 18, 1, 14),
+    ("straw_crown",  -5.0, -11.5,  -4.0, 10, 3,  8),
+    ("cowboy_brim",  -8.0,  -8.5,  -6.0, 16, 1, 12),
+    ("cowboy_curl_r", -9.0, -9.5,  -6.0,  1, 1, 12),
+    ("cowboy_curl_l",  8.0, -9.5,  -6.0,  1, 1, 12),
+    ("cowboy_crown", -4.5, -12.5,  -3.5,  9, 4,  7),
+    ("miner_shell",  -6.5, -10.5,  -4.5, 13, 3,  9),
+    ("miner_top",    -5.0, -11.5,  -3.5, 10, 1,  7),
+    ("miner_brim",   -6.5,  -8.5,  -6.5, 13, 1,  2),
+    ("miner_lamp",   -1.5, -10.5,  -5.5,  3, 2,  1),
+    ("hard_shell",   -6.5, -10.5,  -4.5, 13, 3,  9),
+    ("hard_top",     -5.0, -11.5,  -3.5, 10, 1,  7),
+    ("hard_ridge",   -0.5, -12.5,  -3.5,  1, 1,  7),
+    ("hard_brim",    -6.5,  -8.5,  -6.5, 13, 1,  2),
+    ("beanie_fold",  -7.0,  -8.5,  -5.0, 14, 1, 10),
+    ("beanie_cap",   -6.5, -11.5,  -4.5, 13, 3,  9),
+    ("beanie_pom",   -1.5, -13.5,  -1.5,  3, 2,  3),
+    ("cap_crown",    -6.5, -10.5,  -4.5, 13, 3,  9),
+    ("cap_button",   -1.0, -11.5,  -1.0,  2, 1,  2),
+    ("cap_visor",    -5.0,  -8.5,  -7.5, 10, 1,  3),
+    ("helm_shell",   -6.5, -10.5,  -4.5, 13, 3,  9),
+    ("helm_top",     -5.0, -11.5,  -3.5, 10, 1,  7),
+    ("helm_plume",   -0.5, -13.5,  -3.0,  1, 2,  7),
+    ("bandana_band", -6.5,  -9.5,  -4.5, 13, 2,  9),
+    ("bandana_knot", -1.0,  -9.5,   4.5,  2, 2,  1),
+    ("bandana_tail", -1.5,  -7.5,   4.5,  3, 2,  1),
+]
+
+
+def pack_hats(size=128):
+    """Shelf-packs the UV block of every box (2*(w+d) wide, d+h tall) into the atlas; fails if they do not fit."""
+    out, x, y, row = {}, 0, 0, 0
+    for name, _, _, _, w, h, d in HAT_BOXES:
+        bw, bh = 2 * (w + d), d + h
+        if x + bw > size:
+            x, y, row = 0, y + row, 0
+        assert y + bh <= size, "the hats do not fit the atlas"
+        out[name] = (x, y)
+        x, row = x + bw, max(row, bh)
+    return out
+
+
+def hat_box(img, uv, w, h, d, side, top=None, bottom=None, hi=None, lo=None):
+    """Paints all six faces of one box: sides with a lit top row and a shaded bottom row."""
+    u, v = uv
+    faces = box_faces(u, v, w, h, d)
+    for name in ("right", "left", "front", "back"):
+        x, y, ww, hh = faces[name]
+        img.rect(x, y, ww, hh, side)
+        if hi is not None and hh > 1:
+            img.rect(x, y, ww, 1, hi)
+        if lo is not None and hh > 1:
+            img.rect(x, y + hh - 1, ww, 1, lo)
+    img.rect(*faces["top"], top or hi or side)
+    img.rect(*faces["bottom"], bottom or lo or side)
+    return faces
+
+
+STRAW, STRAW_HI, STRAW_LO = rgb("D9BC7A"), rgb("EAD49A"), rgb("B99551")
+HATBAND = rgb("8C3B2E")
+COWBOY, COWBOY_HI, COWBOY_LO = rgb("8B6A45"), rgb("A8865C"), rgb("5F452C")
+MINER_Y, MINER_YHI, MINER_YLO = rgb("E8C43C"), rgb("F6DE7A"), rgb("B08F22")
+LAMP, LAMP_RIM = rgb("FFF6CC"), rgb("6B5A2A")
+HARD_O, HARD_OHI, HARD_OLO = rgb("E8832E"), rgb("F5A860"), rgb("B05E1C")
+PLAID_R, PLAID_D, PLAID_HI = rgb("C23B3B"), rgb("5A1E22"), rgb("E05A5A")
+CAP_B, CAP_BHI, CAP_BLO = rgb("3F6FB5"), rgb("6A95D2"), rgb("2B4F85")
+BADGE = rgb("F4BF69")
+IRON, IRON_HI, IRON_LO = rgb("9AA0A8"), rgb("C6CCD2"), rgb("6E747C")
+PLUME, PLUME_HI = rgb("B8302F"), rgb("D9534F")
+BANDANA, BANDANA_HI, BANDANA_LO = rgb("2F7A8C"), rgb("4C9DB0"), rgb("1F5664")
+
+
+def job_hats():
+    """128x128 atlas of the profession hats (client/BubieJobHatModel.java), one UV block per box of HAT_BOXES."""
+    uv = pack_hats()
+    size = {name: (w, h, d) for name, _, _, _, w, h, d in HAT_BOXES}
+    img = Img(128, 128)
+
+    def box(name, *colors, **kw):
+        return hat_box(img, uv[name], *size[name], *colors, **kw)
+
+    # farmer: a wide straw hat, woven, with a red band round the crown
+    f = box("straw_brim", STRAW, top=STRAW, bottom=STRAW_LO)
+    x, y, w, h = f["top"]
+    for yy in range(h):
+        for xx in range(w):
+            if (xx + yy) % 2 == 0:
+                img.set(x + xx, y + yy, STRAW_HI)
+    f = box("straw_crown", STRAW, top=STRAW_HI, hi=STRAW_HI)
+    for name in ("right", "left", "front", "back"):
+        x, y, w, h = f[name]
+        img.rect(x, y + h - 1, w, 1, HATBAND)
+    # rancher: a leather cowboy hat, curled brim and a dented crown with a dark band
+    box("cowboy_brim", COWBOY, top=COWBOY, bottom=COWBOY_LO)
+    box("cowboy_curl_r", COWBOY_HI, top=COWBOY_HI)
+    box("cowboy_curl_l", COWBOY_HI, top=COWBOY_HI)
+    f = box("cowboy_crown", COWBOY, top=COWBOY_HI, hi=COWBOY_HI)
+    for name in ("right", "left", "front", "back"):
+        x, y, w, h = f[name]
+        img.rect(x, y + h - 1, w, 1, COWBOY_LO)
+    x, y, w, h = f["top"]
+    img.rect(x + w // 2, y + 1, 1, h - 2, COWBOY_LO)
+    # miner: a yellow hard hat with a head lamp (the lens glows in the dark: see OutfitLayer)
+    box("miner_shell", MINER_Y, hi=MINER_YHI, lo=MINER_YLO)
+    box("miner_top", MINER_YHI, top=MINER_YHI)
+    box("miner_brim", MINER_Y, top=MINER_Y, bottom=MINER_YLO)
+    f = box("miner_lamp", LAMP_RIM, top=LAMP_RIM, bottom=LAMP_RIM)
+    x, y, w, h = f["front"]
+    img.rect(x, y, w, h, LAMP)
+    # builder and quarry: an orange hard hat with a ridge and a white reflective stripe
+    f = box("hard_shell", HARD_O, hi=HARD_OHI, lo=HARD_OLO)
+    for name in ("right", "left", "front", "back"):
+        x, y, w, h = f[name]
+        img.rect(x, y + 1, w, 1, WHITE)
+    box("hard_top", HARD_OHI, top=HARD_OHI)
+    box("hard_ridge", HARD_O, top=HARD_OHI)
+    box("hard_brim", HARD_O, top=HARD_O, bottom=HARD_OLO)
+    # lumberjack: a red plaid beanie with a dark fold and a white pom
+    f = box("beanie_cap", PLAID_R, top=PLAID_R)
+    for name in ("right", "left", "front", "back", "top"):
+        x, y, w, h = f[name]
+        for yy in range(h):
+            for xx in range(w):
+                if xx % 3 == 1 or yy % 3 == 1:
+                    img.set(x + xx, y + yy, PLAID_D if (xx % 3 == 1 and yy % 3 == 1) else PLAID_HI)
+    box("beanie_fold", PLAID_D, top=PLAID_D)
+    box("beanie_pom", WHITE, top=WHITE, lo=WHITE_SH)
+    # courier: a blue cap with a gold badge, a button on top and a dark visor
+    f = box("cap_crown", CAP_B, top=CAP_BHI, hi=CAP_BHI, lo=CAP_BLO)
+    x, y, w, h = f["front"]
+    img.rect(x + w // 2 - 1, y + 1, 2, 1, BADGE)
+    box("cap_button", CAP_BHI, top=CAP_BHI)
+    box("cap_visor", CAP_BLO, top=CAP_BLO)
+    # guard: an iron helm, riveted, with a red plume
+    f = box("helm_shell", IRON, hi=IRON_HI, lo=IRON_LO)
+    for name in ("right", "left", "front", "back"):
+        x, y, w, h = f[name]
+        for xx in range(1, w, 3):
+            img.set(x + xx, y + 1, IRON_LO)
+    box("helm_top", IRON_HI, top=IRON_HI)
+    box("helm_plume", PLUME, top=PLUME_HI, hi=PLUME_HI)
+    # digger and collector: a teal bandana with white dots, knotted at the back
+    f = box("bandana_band", BANDANA, top=BANDANA, hi=BANDANA_HI, lo=BANDANA_LO)
+    for name in ("right", "left", "front", "back", "top"):
+        x, y, w, h = f[name]
+        for yy in range(h):
+            for xx in range(w):
+                if (xx + 2 * yy) % 4 == 0:
+                    img.set(x + xx, y + yy, WHITE)
+    box("bandana_knot", BANDANA_LO, top=BANDANA)
+    box("bandana_tail", BANDANA, top=BANDANA, lo=BANDANA_LO)
+    img.save("entity", "outfit", "job_hats.png")
+
+
+def java_hats():
+    """The addBox lines of BubieJobHatModel.createLayer, with the packed texOffs."""
+    uv = pack_hats()
+    for name, x, y, z, w, h, d in HAT_BOXES:
+        u, v = uv[name]
+        print('        box(hat, "%s", %d, %d, %.1fF, %.1fF, %.1fF, %d, %d, %d);' % (name, u, v, x, y, z, w, h, d))
+
+
 if __name__ == "__main__":
+    import sys
+    if "--java" in sys.argv:
+        java_hats()
+        sys.exit()
     entity()
     item_bubie()
     item_clipboard()
@@ -555,3 +728,4 @@ if __name__ == "__main__":
     outfit_elf_3d()
     outfit_maid_body()
     outfit_maid_3d()
+    job_hats()
