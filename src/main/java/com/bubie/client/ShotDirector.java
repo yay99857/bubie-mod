@@ -347,6 +347,20 @@ public final class ShotDirector {
             }
         }));
         add(40, () -> shot("menu_station"));
+        // the camera feed from that Bubie's eyes, and the read-only info screen
+        add(10, () -> {
+            var list = com.bubie.network.StationBubiesPayload.latest;
+            if (list.isEmpty()) return;
+            if (BubieCam.watch(list.get(0))) mc.gui.setScreen(new BubieCamScreen(null));
+        });
+        add(40, () -> shot("cam_pov"));
+        add(10, () -> {
+            var list = com.bubie.network.StationBubiesPayload.latest;
+            if (list.isEmpty()) return;
+            BubieCam.stop();
+            mc.gui.setScreen(new BubieInfoScreen(list.get(0), null));
+        });
+        add(40, () -> shot("info"));
         add(5, () -> mc.gui.setScreen(null));
         // the line-up
         add(10, () -> {

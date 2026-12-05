@@ -4,12 +4,7 @@ import com.bubie.Bubie;
 import com.bubie.entity.BubieEntity;
 import com.bubie.network.StationBubiesPayload;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 import javax.annotation.Nullable;
 
@@ -17,14 +12,14 @@ import javax.annotation.Nullable;
  * The Bubie camera: borrows the game's camera entity (just like spectator mode) so the world is drawn from a loaded
  * Bubie's eyes with zero extra world render, zero server TPS cost, and full shader/Sodium compatibility.
  * <p>
- * The HUD has to go while the feed is up: 26.3 has no {@code Options.hideGui} any more, so the HUD frame is cancelled
- * instead.
+ * The HUD goes away while the feed is up: 26.3 has no {@code Options.hideGui} any more, so this flips the same flag the
+ * F1 key does and puts it back afterwards.
  */
-@EventBusSubscriber(modid = Bubie.MOD_ID, value = Dist.CLIENT)
 public final class BubieCam {
     @Nullable
     private static BubieEntity watching;
     private static boolean active;
+    private static boolean wasHudHidden;
     private static float startHealth;
 
     private BubieCam() {
@@ -60,9 +55,11 @@ public final class BubieCam {
             stop();
             return false;
         }
+        if (!active) wasHudHidden = mc.gui.hud.isHidden();
         active = true;
         watching = bubie;
         startHealth = mc.player.getHealth();
+        BubieUi.hideHud(mc, true);
         mc.setCameraEntity(bubie);
         return true;
     }
@@ -74,6 +71,7 @@ public final class BubieCam {
         active = false;
         watching = null;
         if (!was) return;
+        BubieUi.hideHud(mc, wasHudHidden);
         if (mc.player != null) mc.setCameraEntity(mc.player);
     }
 
@@ -87,15 +85,5 @@ public final class BubieCam {
         } else {
             startHealth = mc.player.getHealth();
         }
-    }
-
-    /** While the feed is up the HUD would sit on top of the Bubie's own screen: skip that frame. */
-    @SubscribeEvent
-    static void onHud(RenderGuiEvent.Pre event) {
-        if (active) event.setCanceled(true);
-    }
-
-    /** The camera overlay's own HUD (the title and its close button). */
-    static void drawHud(GuiGraphicsExtractor g) {
     }
 }
