@@ -4,6 +4,7 @@
   "item.bubie.bubie": "Bubie",
   "item.bubie.bubie.new": "Haz clic en el suelo para encender tu Bubie.",
   "item.bubie.bubie.off": "Apagado: haz clic en el suelo para volver a encenderlo",
+  "bubie.tooltip.pick_up": "Agáchate con la mano vacía sobre un Bubie colocado para recogerlo, con todo dentro.",
   "item.bubie.bubie_clipboard": "Portapapeles de Bubie",
   "item.bubie.bubie_clipboard.how1": "Haz clic en 2 bloques: las esquinas del área",
   "item.bubie.bubie_clipboard.how2": "Shift + clic: un cofre (dónde guardar) o una Estación (casa)",
