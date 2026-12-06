@@ -152,6 +152,8 @@ public class Bubie {
                 .playToServer(TrackerRequestPayload.TYPE, TrackerRequestPayload.STREAM_CODEC, TrackerRequestPayload::handle)
                 .playToServer(BubieInfoRequestPayload.TYPE, BubieInfoRequestPayload.STREAM_CODEC, BubieInfoRequestPayload::handle)
                 .playToServer(WirelessFuelPayload.TYPE, WirelessFuelPayload.STREAM_CODEC, WirelessFuelPayload::handle)
+                .playToServer(com.bubie.network.PickTargetPayload.TYPE, com.bubie.network.PickTargetPayload.STREAM_CODEC,
+                        com.bubie.network.PickTargetPayload::handle)
                 .playToClient(StationBubiesPayload.TYPE, StationBubiesPayload.STREAM_CODEC, StationBubiesPayload::handle)
                 .playToClient(BubieInfoPayload.TYPE, BubieInfoPayload.STREAM_CODEC, BubieInfoPayload::handle)
                 .playToClient(com.bubie.network.DummyLogPayload.TYPE, com.bubie.network.DummyLogPayload.STREAM_CODEC,

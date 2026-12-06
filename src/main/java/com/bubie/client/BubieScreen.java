@@ -1,5 +1,6 @@
 package com.bubie.client;
 
+import com.bubie.BubieClientConfig;
 import com.bubie.BubieConfig;
 import com.bubie.entity.BubieEntity;
 import com.bubie.entity.CourierMode;
@@ -288,6 +289,19 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         hits.add(new Hit(x, y, w, h, null, tip));
     }
 
+    /**
+     * "Show in world": closes the menu and flies the camera out around the Bubie's area, where a click picks its chest
+     * or Station (WorldViewScreen). With the 3D view off in the client config, only outlines it for ten seconds.
+     */
+    private void showInWorld(BubieEntity bubie) {
+        if (!BubieClientConfig.WORLD_VIEW.get() || minecraft == null || minecraft.player == null) {
+            preview(bubie);
+            return;
+        }
+        minecraft.player.closeContainer();
+        minecraft.setScreen(new WorldViewScreen(bubie));
+    }
+
     /** Shows the work area in the world for ten seconds. */
     private static void preview(BubieEntity bubie) {
         bubie.previewUntil = bubie.level().getGameTime() + 200;
@@ -495,7 +509,8 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         g.drawString(font, home == null ? Component.translatable("bubie.ui.none") : pos(home), x, y,
                 home == null ? theme().accentDark() : theme().accent(), false);
         y += 16;
-        button(g, x, y, w, 13, Component.translatable("bubie.ui.show"), false, () -> preview(bubie), tip("show"));
+        boolean view = BubieClientConfig.WORLD_VIEW.get();
+        button(g, x, y, w, 13, Component.translatable("bubie.ui.show"), false, () -> showInWorld(bubie), tip(view ? "show_3d" : "show"));
         y += 15;
         if (marked != null) {
             button(g, x, y, w, 13, Component.translatable("bubie.ui.clear_area"), false, () -> send(BubieCommandPayload.CLEAR_AREA, 0), tip("clear_area"));

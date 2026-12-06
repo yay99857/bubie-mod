@@ -4,6 +4,7 @@ import com.bubie.Bubie;
 import com.bubie.entity.BubieEntity;
 import com.bubie.entity.WorkArea;
 import com.bubie.item.ClipboardItem;
+import com.bubie.job.WorldTargets;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -26,7 +27,8 @@ import javax.annotation.Nullable;
 
 /**
  * Outlines in the world: with a clipboard in hand, the selection (amber), its chest (teal) and home (cream), plus the
- * areas of your Bubies nearby; and for ten seconds after "Show in world" in a Bubie menu, that Bubie area.
+ * areas of your Bubies nearby; and for ten seconds after "Show in world" in a Bubie menu, that Bubie area (all the
+ * while in its 3D view, plus the block under the mouse).
  */
 @EventBusSubscriber(modid = Bubie.MOD_ID, value = Dist.CLIENT)
 public final class AreaPreview {
@@ -80,6 +82,16 @@ public final class AreaPreview {
             if (shown && chest != null) box(pose, lines, new AABB(chest).inflate(0.02), 0.36F, 0.75F, 0.75F, 1.0F);
             BlockPos home = bubie.getHome();
             if (shown && home != null) box(pose, lines, new AABB(home).inflate(0.03), 1.0F, 0.98F, 0.93F, 1.0F);
+        }
+        // the 3D "Show in world" view: the block under the mouse, thicker, in the colour of what a click would make it
+        BlockPos hovered = OrbitCamera.hovered();
+        if (hovered != null && OrbitCamera.phase() == OrbitCamera.Phase.ORBIT) {
+            int kind = OrbitCamera.hoveredKind();
+            float r = kind == WorldTargets.CHEST ? 0.36F : kind == WorldTargets.HOME ? 1.0F : 0.55F;
+            float g = kind == WorldTargets.CHEST ? 0.75F : kind == WorldTargets.HOME ? 0.98F : 0.52F;
+            float b = kind == WorldTargets.CHEST ? 0.75F : kind == WorldTargets.HOME ? 0.93F : 0.5F;
+            float a = kind >= 0 ? 1.0F : 0.6F;
+            for (int i = 0; i < 3; i++) box(pose, lines, new AABB(hovered).inflate(0.04 + i * 0.012), r, g, b, a);
         }
         pose.popPose();
         BUFFERS.endBatch(RenderType.lines());
