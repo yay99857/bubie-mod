@@ -1,0 +1,43 @@
+name: Bug
+description: Something is broken / Algo está quebrado
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Bubie version / Versão do Bubie
+      placeholder: 2.5.0
+    validations:
+      required: true
+  - type: dropdown
+    id: minecraft
+    attributes:
+      label: Minecraft
+      options:
+        - 1.21.1 (NeoForge)
+        - 26.3 (NeoForge)
+        - 1.20.1 (Forge)
+    validations:
+      required: true
+  - type: input
+    id: pack
+    attributes:
+      label: Modpack (if any) / Modpack (se houver)
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected / O que aconteceu e o que você esperava
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Como reproduzir
+      placeholder: |
+        1. Give the Bubie the Lumberjack job...
+  - type: textarea
+    id: log
+    attributes:
+      label: Crash report or latest.log / Crash report ou latest.log
+      description: Paste a link (mclo.gs, gist) or the text.
+      render: text

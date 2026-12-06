@@ -1,0 +1,14 @@
+name: Idea
+description: A new job, outfit or feature / Uma tarefa, roupa ou recurso novo
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea / Sua ideia
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: When would you use it? / Quando você usaria?

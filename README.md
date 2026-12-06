@@ -76,7 +76,8 @@ chunks, `advancedJobsNeedChip` e outras). Cliente: `config/bubie-client.toml`.
 | `tools/prepare-pack-test.sh` e `./gradlew runPackGameTest` | Os mesmos testes com os mods do Bubie Pack |
 | `python tools/gen_textures.py` | Gera as texturas |
 
-Instruções para agentes de IA (Claude, DeepSeek, Antigravity e outros): [AGENTS.md](AGENTS.md).
+Regras do código, branches e ciclo de versões: [CONTRIBUTING.md](CONTRIBUTING.md). Aparência e paleta:
+[docs/DESIGN.md](docs/DESIGN.md). Bugs e sugestões: [issues](https://github.com/yay99857/bubie-mod/issues).
 
 ## Licença
 [MIT](LICENSE).
