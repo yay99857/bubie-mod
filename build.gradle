@@ -39,6 +39,8 @@ neoForge {
             if (project.hasProperty('djShots')) systemProperty 'bubie.djshots', project.property('djShots').toString()
             // -PhatShots: only the profession hats and the Dummy's log
             if (project.hasProperty('hatShots')) systemProperty 'bubie.hatshots', project.property('hatShots').toString()
+            // -PanimShots: only the gestures and job swings, as frame sequences (DEMO)
+            if (project.hasProperty('animShots')) systemProperty 'bubie.animshots', project.property('animShots').toString()
             jvmArgument '-da'
             programArguments.addAll('--quickPlaySingleplayer', 'Shots', '--width', '1920', '--height', '1080')
         }

@@ -88,6 +88,8 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Byte> DATA_COURIER_MODE = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_FILTER = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_FACE = define(EntityDataSerializers.BYTE);
+    /** Just placed and powering on: players who see it start the BOOT gesture themselves (no event to miss). */
+    private static final EntityDataAccessor<Boolean> DATA_BOOTING = define(EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> DATA_STATUS = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_UNLOCKED = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> DATA_ENERGY = define(EntityDataSerializers.INT);
@@ -138,6 +140,23 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     /** While the look editor is open, the look being tried on; client only. */
     @Nullable
     public Look previewLook;
+
+    // ---------------------------------------------------------------- gestures (client: animation; server: timing)
+    private final net.minecraft.world.entity.AnimationState[] gestureStates = new net.minecraft.world.entity.AnimationState[Gesture.values().length];
+    {
+        for (int i = 0; i < gestureStates.length; i++) gestureStates[i] = new net.minecraft.world.entity.AnimationState();
+    }
+    /** Client: the gesture playing now and the tick it started. */
+    @Nullable
+    private Gesture gesture;
+    private int gestureStart;
+    /** Server: when the last gesture was sent (reactions and fidgets don't pile up), and one waiting to be sent. */
+    private int lastGestureTick = -1000;
+    private int bootTicks;
+    /** Client: this player already started the boot of this Bubie. */
+    private boolean bootSeen;
+    /** Client: ticks into shutting down (the vanilla death ticks), or -1; set by the renderer each frame. */
+    public float shutdownTicks = -1;
 
     public BubieEntity(EntityType<? extends BubieEntity> type, Level level) {
         super(type, level);
@@ -192,6 +211,7 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         builder.define(DATA_COURIER_MODE, (byte) CourierMode.GATHER.ordinal());
         builder.define(DATA_FILTER, (byte) DigFilter.ALL);
         builder.define(DATA_FACE, (byte) Face.IDLE.ordinal());
+        builder.define(DATA_BOOTING, false);
         builder.define(DATA_STATUS, (byte) Status.IDLE.ordinal());
         builder.define(DATA_UNLOCKED, (byte) BASE_STORAGE);
         builder.define(DATA_ENERGY, 0);
@@ -366,7 +386,100 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     }
 
     public void setStatus(Status status) {
+        Status old = getStatus();
         entityData.set(DATA_STATUS, (byte) status.ordinal());
+        if (old == status || level().isClientSide || tickCount - lastGestureTick < 100) return;
+        if (status == Status.DONE) playGesture(Gesture.CELEBRATE);
+        else if (status.problem && !old.problem) playGesture(Gesture.SHRUG);
+    }
+
+    /** A tool swing long enough to read each job's motion (vanilla's is 6 ticks); both sides know the job. */
+    @Override
+    public int getCurrentSwingDuration() {
+        return switch (getJob()) {
+            case LUMBERJACK, FARMER, RANCHER -> 12;
+            case DIGGER -> 10;
+            case MINER, QUARRY -> 8;
+            default -> super.getCurrentSwingDuration();
+        };
+    }
+
+    /** Server: plays a gesture for every player around (a one-byte entity event). */
+    public void playGesture(Gesture g) {
+        if (level().isClientSide) return;
+        lastGestureTick = tickCount;
+        level().broadcastEntityEvent(this, g.event());
+    }
+
+    /**
+     * Server: just placed, it powers on. A flag rather than an event: the event would reach the players before they
+     * have the Bubie; with the flag they start BOOT themselves the moment it appears, dark and slumped.
+     */
+    public void startBoot() {
+        entityData.set(DATA_BOOTING, true);
+        bootTicks = Gesture.BOOT.ticks + 10;
+        lastGestureTick = tickCount;
+    }
+
+    public boolean isBooting() {
+        return entityData.get(DATA_BOOTING);
+    }
+
+    /** Client: starts a gesture here only (for the boot flag). */
+    private void startGestureLocally(Gesture g) {
+        for (var state : gestureStates) state.stop();
+        gestureStates[g.ordinal()].start(tickCount);
+        gesture = g;
+        gestureStart = tickCount;
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        Gesture g = Gesture.byEvent(id);
+        if (g == null) {
+            super.handleEntityEvent(id);
+            return;
+        }
+        startGestureLocally(g);
+    }
+
+    /** Client: the animation state of one gesture, for the model. */
+    public net.minecraft.world.entity.AnimationState gestureState(Gesture g) {
+        return gestureStates[g.ordinal()];
+    }
+
+    /**
+     * Client: which picture the CRT screen shows while powering on or off. -2 = the normal face, -1 = dark, 0..6 = a
+     * frame of LookTextures.crt (0 a dot, 2 a line, 4 a band of picture, 6 the picture with scanlines).
+     */
+    public int crtFrame(float partialTick) {
+        if (shutdownTicks >= 0) {
+            // the picture collapses to a line, the line to a dot, then dark
+            int i = (int) (shutdownTicks / 2.0F);
+            return i < CRT_OFF.length ? CRT_OFF[i] : -1;
+        }
+        if (isBooting() && !bootSeen) return -1; // placed, not started here yet: still dark
+        if (gesture == Gesture.BOOT) {
+            float t = tickCount - gestureStart + partialTick;
+            if (t < 10) return -1;
+            int i = (int) ((t - 10) / 2.0F);
+            return i < CRT_ON.length ? CRT_ON[i] : -2;
+        }
+        return -2;
+    }
+
+    private static final int[] CRT_ON = {0, 1, 2, 3, 4, 5, 6};
+    private static final int[] CRT_OFF = {6, 5, 4, 3, 2, 1, 0};
+
+    /** Server, once a second: now and then an idle Bubie looks around. */
+    private void fidget() {
+        if (tickCount % 20 != 0 || tickCount - lastGestureTick < 200 || getFace() != Face.IDLE) return;
+        Status st = getStatus();
+        boolean idle = st == Status.IDLE || st == Status.STAYING || st == Status.FOLLOWING || st == Status.NOTHING_TO_DO
+                || st == Status.DONE;
+        if (!idle || getNavigation().isInProgress() || getDeltaMovement().horizontalDistanceSqr() > 1.0E-4) return;
+        if (random.nextInt(12) != 0) return;
+        playGesture(Gesture.LOOK_AROUND);
     }
 
     public int getUnlockedSlots() {
@@ -867,7 +980,21 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level().isClientSide) return;
+        // vanilla only advances the arm swing for monsters and players: without this the tool swing never animates
+        updateSwingTime();
+        if (level().isClientSide) {
+            if (isBooting() && !bootSeen) {
+                bootSeen = true;
+                startGestureLocally(Gesture.BOOT);
+            }
+            if (gesture != null && tickCount - gestureStart > gesture.ticks) {
+                gestureStates[gesture.ordinal()].stop();
+                gesture = null;
+            }
+            return;
+        }
+        if (bootTicks > 0 && --bootTicks == 0) entityData.set(DATA_BOOTING, false);
+        fidget();
         setAirSupply(getMaxAirSupply()); // no lungs
         if (moodTicks > 0) moodTicks--;
         dj.tick();

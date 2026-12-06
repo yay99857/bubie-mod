@@ -2,6 +2,8 @@ package com.bubie.client;
 
 import com.bubie.Bubie;
 import com.bubie.entity.BubieEntity;
+import com.bubie.entity.Gesture;
+import com.bubie.entity.JobType;
 import com.bubie.entity.Face;
 import com.bubie.entity.Mode;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -125,14 +127,99 @@ public class BubieModel extends HierarchicalModel<BubieEntity> implements ArmedM
         }
 
         if (attackTime > 0.0F) {
-            // tool swing
-            float t = Mth.sin(Mth.sqrt(attackTime) * Mth.PI);
-            rightArm.xRot = -1.9F + t * 1.2F;
-            rightArm.yRot = -0.2F;
-            torso.yRot = Mth.sin(attackTime * Mth.PI) * 0.15F;
+            jobSwing(bubie.getJob(), attackTime);
         } else if (!bubie.getMainHandItem().isEmpty() && limbSwingAmount < 0.1F && bubie.getMode() != Mode.STAY) {
             rightArm.xRot = -0.35F; // holding the tool out a little
         }
+
+        if (bubie.shutdownTicks >= 0.0F) {
+            // powering down: the head droops and the arms fall, like a robot with its plug pulled
+            float f = Math.min(1.0F, bubie.shutdownTicks / 14.0F);
+            f = f * f * (3.0F - 2.0F * f);
+            head.xRot += 0.22F * f;
+            head.y += 1.8F * f;
+            torso.y += 0.6F * f;
+            for (ModelPart arm : new ModelPart[]{rightArm, leftArm}) {
+                arm.xRot = Mth.lerp(f, arm.xRot, 0.25F);
+                arm.zRot *= 1.0F - f;
+                arm.y += 0.6F * f;
+            }
+        }
+
+        // short gestures (keyframes) on top of everything above
+        for (Gesture g : Gesture.values()) animate(bubie.gestureState(g), BubieAnimations.of(g), ageInTicks);
+    }
+
+    /**
+     * The tool swing of each job, over one swing (attackTime 0..1). DEMO: a first pass to see the difference between
+     * jobs; the timing follows the vanilla swing (6 ticks).
+     */
+    private void jobSwing(JobType job, float a) {
+        switch (job) {
+            case LUMBERJACK -> {
+                // two hands on the axe: up over the head, then a hard chop
+                float arms = curve(a, 0.0F, 0.0F, 0.35F, -2.8F, 0.55F, -0.5F, 1.0F, -0.2F);
+                rightArm.xRot = arms;
+                leftArm.xRot = arms;
+                rightArm.zRot = -0.25F;
+                leftArm.zRot = 0.25F;
+                torso.xRot = curve(a, 0.0F, 0.0F, 0.35F, -0.12F, 0.55F, 0.28F, 1.0F, 0.0F);
+                head.xRot += curve(a, 0.0F, 0.0F, 0.35F, -0.15F, 0.55F, 0.25F, 1.0F, 0.0F);
+            }
+            case MINER, QUARRY -> {
+                // a quick, short peck with the pickaxe
+                rightArm.xRot = curve(a, 0.0F, -0.35F, 0.3F, -2.3F, 0.5F, -0.8F, 1.0F, -0.35F);
+                rightArm.yRot = -0.15F;
+                torso.yRot = curve(a, 0.0F, 0.0F, 0.3F, -0.12F, 0.5F, 0.12F, 1.0F, 0.0F);
+                torso.xRot = curve(a, 0.0F, 0.0F, 0.5F, 0.15F, 1.0F, 0.0F);
+            }
+            case DIGGER -> {
+                // scoop low, then toss it up over the shoulder
+                float arms = curve(a, 0.0F, 0.0F, 0.4F, -0.5F, 0.7F, -1.8F, 1.0F, 0.0F);
+                rightArm.xRot = arms;
+                leftArm.xRot = arms * 0.8F;
+                torso.xRot = curve(a, 0.0F, 0.0F, 0.4F, 0.4F, 0.7F, -0.15F, 1.0F, 0.0F);
+                head.xRot += curve(a, 0.0F, 0.0F, 0.4F, 0.3F, 0.7F, -0.2F, 1.0F, 0.0F);
+            }
+            case FARMER -> {
+                // crouch down and pick the crop with both hands
+                float down = curve(a, 0.0F, 0.0F, 0.35F, 1.0F, 0.7F, 1.0F, 1.0F, 0.0F);
+                for (ModelPart part : new ModelPart[]{head, torso, rightArm, leftArm}) part.y += 1.6F * down;
+                torso.xRot = 0.45F * down;
+                head.xRot += 0.35F * down;
+                rightArm.xRot = -1.0F * down + curve(a, 0.0F, 0.0F, 0.5F, 0.0F, 0.6F, -0.5F, 0.7F, 0.0F);
+                leftArm.xRot = -1.0F * down;
+            }
+            case RANCHER -> {
+                // lean in and snip
+                float lean = curve(a, 0.0F, 0.0F, 0.25F, 1.0F, 0.8F, 1.0F, 1.0F, 0.0F);
+                torso.xRot = 0.3F * lean;
+                head.xRot += 0.2F * lean;
+                rightArm.xRot = -1.25F * lean;
+                rightArm.yRot = Mth.sin(a * Mth.TWO_PI * 2.0F) * 0.5F * lean;
+                leftArm.xRot = -0.8F * lean;
+            }
+            default -> {
+                // the all-purpose swing
+                float t = Mth.sin(Mth.sqrt(a) * Mth.PI);
+                rightArm.xRot = -1.9F + t * 1.2F;
+                rightArm.yRot = -0.2F;
+                torso.yRot = Mth.sin(a * Mth.PI) * 0.15F;
+            }
+        }
+    }
+
+    /** Smoothly through (time, value) pairs, time 0..1. */
+    private static float curve(float a, float... tv) {
+        if (a <= tv[0]) return tv[1];
+        for (int i = 2; i < tv.length; i += 2) {
+            if (a <= tv[i]) {
+                float f = (a - tv[i - 2]) / Math.max(1.0E-4F, tv[i] - tv[i - 2]);
+                f = f * f * (3.0F - 2.0F * f);
+                return Mth.lerp(f, tv[i - 1], tv[i + 1]);
+            }
+        }
+        return tv[tv.length - 1];
     }
 
     ModelPart head() {

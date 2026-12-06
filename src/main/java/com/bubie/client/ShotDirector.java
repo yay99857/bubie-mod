@@ -75,18 +75,17 @@ public final class ShotDirector {
         p.setDeltaMovement(0, 0, 0);
     }
 
-    /** The name of the screenshot to take at the end of this frame (the frame must already show what we want). */
-    private static String pendingShot;
+    /** Screenshots to take, one at the end of each frame (the frame must already show what we want). */
+    private static final java.util.ArrayDeque<String> pendingShots = new java.util.ArrayDeque<>();
 
     private static void shot(String name) {
-        pendingShot = name;
+        pendingShots.add(name);
     }
 
     /** Grabs after the GUI/screen of the frame has been drawn, so the file matches the shot's name. */
     private static void flushShot() {
-        if (!ON || pendingShot == null) return;
-        String name = pendingShot;
-        pendingShot = null;
+        if (!ON || pendingShots.isEmpty()) return;
+        String name = pendingShots.poll();
         Minecraft mc = Minecraft.getInstance();
         Screenshot.grab(mc.gameDirectory, "bubie_" + name + ".png", mc.getMainRenderTarget(), c -> LOG.info("shot {}", name));
     }
@@ -323,6 +322,106 @@ public final class ShotDirector {
         add(20, () -> Minecraft.getInstance().stop());
     }
 
+    /** -PanimShots: each gesture and each job's tool swing, close up, as a run of frames (DEMO). */
+    private static final boolean ANIM_ONLY = System.getProperty("bubie.animshots") != null;
+    private static final com.bubie.entity.Gesture[] ANIM_GESTURES = {com.bubie.entity.Gesture.CELEBRATE,
+            com.bubie.entity.Gesture.SHRUG, com.bubie.entity.Gesture.STRETCH, com.bubie.entity.Gesture.LOOK_AROUND};
+    private static final JobType[] SWING_JOBS = {JobType.LUMBERJACK, JobType.MINER, JobType.DIGGER, JobType.FARMER,
+            JobType.RANCHER};
+    private static final int BOOT_X = 18;
+
+    private static ItemStack swingTool(JobType job) {
+        return new ItemStack(switch (job) {
+            case LUMBERJACK -> Items.IRON_AXE;
+            case MINER -> Items.IRON_PICKAXE;
+            case DIGGER -> Items.IRON_SHOVEL;
+            case FARMER -> Items.IRON_HOE;
+            default -> Items.SHEARS;
+        });
+    }
+
+    private static void animScene(ServerPlayer p) {
+        // spectator: the camera can sit at the Bubie's eye level, half in the ground
+        cmd(p, "gamemode spectator");
+        for (int i = 0; i < ANIM_GESTURES.length; i++) {
+            BubieEntity b = spawn(p, i * 3, 0, 0);
+            b.setNoAi(true);
+            b.setLook(b.getSavedLook().withJobHat(false));
+        }
+        for (int i = 0; i < SWING_JOBS.length; i++) {
+            BubieEntity b = spawn(p, i * 3, 5, 0);
+            b.setJob(SWING_JOBS[i]);
+            b.setItemSlot(EquipmentSlot.MAINHAND, swingTool(SWING_JOBS[i]));
+            b.setNoAi(true);
+        }
+    }
+
+    /** The camera a little in front of the Bubie at (x, z), looking at its face, a bit of room above for hops. */
+    private static void closeUp(ServerPlayer p, int x, int z) {
+        double eye = p.getEyeHeight();
+        look(p, cx + x + 1.2, g + 0.95 - eye, cz + z + 2.7, cx + x + 0.5, g + 0.6, cz + z + 0.5);
+    }
+
+    /** Three-quarters from its right, where the tool is: a swing reads better from the side. */
+    private static void sideUp(ServerPlayer p, int x, int z) {
+        double eye = p.getEyeHeight();
+        look(p, cx + x + 0.5 - 2.3, g + 1.05 - eye, cz + z + 0.5 + 1.7, cx + x + 0.5, g + 0.6, cz + z + 0.5);
+    }
+
+    private static void frames(String name, int count, int every) {
+        for (int f = 0; f < count; f++) {
+            String file = String.format("anim_%s_%02d", name, f);
+            add(every, () -> shot(file));
+        }
+    }
+
+    private static void animSteps(Minecraft mc) {
+        add(200, () -> server(ShotDirector::flatten));
+        add(40, () -> server(ShotDirector::animScene));
+        add(20, () -> mc.options.hideGui = true);
+        for (int i = 0; i < ANIM_GESTURES.length; i++) {
+            int dx = i * 3;
+            com.bubie.entity.Gesture gesture = ANIM_GESTURES[i];
+            add(5, () -> server(p -> closeUp(p, dx, 0)));
+            add(30, () -> server(p -> {
+                BubieEntity b = bubieAt(p, dx, 0);
+                if (b != null) b.playGesture(gesture);
+            }));
+            frames(gesture.name().toLowerCase(), gesture.ticks / 2 + 3, 2);
+        }
+        for (int i = 0; i < SWING_JOBS.length; i++) {
+            int dx = i * 3;
+            String name = "swing_" + SWING_JOBS[i].name().toLowerCase();
+            add(5, () -> server(p -> sideUp(p, dx, 5)));
+            add(30, () -> server(p -> {
+                BubieEntity b = bubieAt(p, dx, 5);
+                if (b != null) b.swing(InteractionHand.MAIN_HAND);
+            }));
+            frames(name, 7, 2);
+            add(1, () -> server(p -> {
+                BubieEntity b = bubieAt(p, dx, 5);
+                if (b != null) b.swing(InteractionHand.MAIN_HAND);
+            }));
+            frames(name + "_b", 7, 2);
+        }
+        // placed on the ground: the screen powers on; then it shuts down (killed, it turns into its item)
+        add(5, () -> server(p -> closeUp(p, BOOT_X, 0)));
+        add(30, () -> server(p -> {
+            BubieEntity b = spawn(p, BOOT_X, 0, 0);
+            b.setNoAi(true);
+            b.setLook(b.getSavedLook().withJobHat(false));
+            b.startBoot();
+        }));
+        frames("boot", 20, 2);
+        add(30, () -> server(p -> {
+            BubieEntity b = bubieAt(p, BOOT_X, 0);
+            if (b != null) b.kill();
+        }));
+        frames("shutdown", 12, 2);
+        add(20, () -> LOG.info("anim shots done"));
+        add(20, () -> Minecraft.getInstance().stop());
+    }
+
     /** -PdjShots: the DJ scene only. */
     private static final boolean DJ_ONLY = System.getProperty("bubie.djshots") != null;
 
@@ -390,6 +489,10 @@ public final class ShotDirector {
         }
         if (HATS_ONLY) {
             hatSteps(mc);
+            return;
+        }
+        if (ANIM_ONLY) {
+            animSteps(mc);
             return;
         }
         add(200, () -> server(ShotDirector::flatten));

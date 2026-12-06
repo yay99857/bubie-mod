@@ -1,0 +1,138 @@
+package com.bubie.client;
+
+import com.bubie.entity.Gesture;
+import net.minecraft.client.animation.AnimationChannel;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.Keyframe;
+import net.minecraft.client.animation.KeyframeAnimations;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * The keyframes of each {@link Gesture}, added on top of the pose BubieModel computes (walking, sitting, the idle bob).
+ * Every channel starts and ends at zero, so a gesture never pops in or out. Bones: head, torso, right_arm, left_arm,
+ * right_leg, left_leg. Rotations in degrees (x+ tips forward/down, an arm's x- raises it in front; right_arm z+ and
+ * left_arm z- raise it sideways), positions in model pixels (y+ is up).
+ * <p>
+ * DEMO: written by hand to try the gestures out; the final ones can be posed in Blockbench (Java Entity Animation
+ * export) with the sources in art-src/.
+ */
+public final class BubieAnimations {
+    private static final Map<Gesture, AnimationDefinition> ALL = new EnumMap<>(Gesture.class);
+    private static final String[] BODY = {"head", "torso", "right_arm", "left_arm", "right_leg", "left_leg"};
+
+    private BubieAnimations() {
+    }
+
+    public static AnimationDefinition of(Gesture g) {
+        return ALL.get(g);
+    }
+
+    static {
+        // ------------------------------------------------------------ BOOT: slumped and dark, then powers on
+        {
+            var b = AnimationDefinition.Builder.withLength(1.7F);
+            b.addAnimation("head", rot(k(0, 14, 0, 0), k(0.5F, 14, 0, 0), k(0.65F, -10, 0, 0), k(0.8F, 5, 0, 0),
+                    k(0.95F, 0, 0, 0), k(1.2F, 0, 0, -6), k(1.45F, 0, 0, 6), k(1.7F, 0, 0, 0)));
+            b.addAnimation("head", pos(lin(0, 0, -1.6F, 0), lin(0.5F, 0, -1.6F, 0), lin(0.62F, 0, 0.8F, 0),
+                    lin(0.78F, 0, 0, 0), lin(1.7F, 0, 0, 0)));
+            b.addAnimation("torso", pos(lin(0, 0, -0.6F, 0), lin(0.5F, 0, -0.6F, 0), lin(0.62F, 0, 0.4F, 0),
+                    lin(0.78F, 0, 0, 0), lin(1.7F, 0, 0, 0)));
+            b.addAnimation("right_arm", rot(k(0, 18, 0, -6), k(0.5F, 18, 0, -6), k(0.68F, -35, 0, 30),
+                    k(0.85F, 6, 0, 0), k(1.0F, 0, 0, 0), k(1.7F, 0, 0, 0)));
+            b.addAnimation("left_arm", rot(k(0, 18, 0, 6), k(0.5F, 18, 0, 6), k(0.68F, -35, 0, -30),
+                    k(0.85F, 6, 0, 0), k(1.0F, 0, 0, 0), k(1.7F, 0, 0, 0)));
+            ALL.put(Gesture.BOOT, b.build());
+        }
+        // ------------------------------------------------------------ CELEBRATE: two hops, arms up
+        {
+            var b = AnimationDefinition.Builder.withLength(1.3F);
+            for (String bone : BODY) {
+                b.addAnimation(bone, pos(lin(0, 0, 0, 0), lin(0.15F, 0, 3.2F, 0), lin(0.36F, 0, 0, 0),
+                        lin(0.55F, 0, 2.4F, 0), lin(0.75F, 0, 0, 0), lin(1.3F, 0, 0, 0)));
+            }
+            b.addAnimation("right_arm", rot(k(0, 0, 0, 0), k(0.12F, -20, 0, 120), k(0.3F, -20, 0, 100), k(0.45F, -20, 0, 125),
+                    k(0.6F, -20, 0, 100), k(0.8F, -20, 0, 125), k(1.0F, -20, 0, 115), k(1.3F, 0, 0, 0)));
+            b.addAnimation("left_arm", rot(k(0, 0, 0, 0), k(0.12F, -20, 0, -120), k(0.3F, -20, 0, -100), k(0.45F, -20, 0, -125),
+                    k(0.6F, -20, 0, -100), k(0.8F, -20, 0, -125), k(1.0F, -20, 0, -115), k(1.3F, 0, 0, 0)));
+            b.addAnimation("head", rot(k(0, 0, 0, 0), k(0.15F, -14, 0, 0), k(0.55F, -10, 0, 8), k(0.9F, -8, 0, -8),
+                    k(1.3F, 0, 0, 0)));
+            b.addAnimation("right_leg", rot(k(0, 0, 0, 0), k(0.15F, -28, 0, 0), k(0.36F, 0, 0, 0), k(0.55F, -22, 0, 0),
+                    k(0.75F, 0, 0, 0), k(1.3F, 0, 0, 0)));
+            b.addAnimation("left_leg", rot(k(0, 0, 0, 0), k(0.15F, -28, 0, 0), k(0.36F, 0, 0, 0), k(0.55F, -22, 0, 0),
+                    k(0.75F, 0, 0, 0), k(1.3F, 0, 0, 0)));
+            ALL.put(Gesture.CELEBRATE, b.build());
+        }
+        // ------------------------------------------------------------ SHRUG: shoulders up, head tilted
+        {
+            var b = AnimationDefinition.Builder.withLength(1.1F);
+            b.addAnimation("right_arm", rot(k(0, 0, 0, 0), k(0.22F, -20, 0, 40), k(0.75F, -20, 0, 40), k(1.1F, 0, 0, 0)));
+            b.addAnimation("left_arm", rot(k(0, 0, 0, 0), k(0.22F, -20, 0, -40), k(0.75F, -20, 0, -40), k(1.1F, 0, 0, 0)));
+            for (String bone : new String[]{"right_arm", "left_arm", "torso", "head"}) {
+                b.addAnimation(bone, pos(k(0, 0, 0, 0), k(0.22F, 0, 1.0F, 0), k(0.75F, 0, 1.0F, 0), k(1.1F, 0, 0, 0)));
+            }
+            b.addAnimation("head", rot(k(0, 0, 0, 0), k(0.25F, 4, 0, 16), k(0.75F, 4, 0, 16), k(1.1F, 0, 0, 0)));
+            ALL.put(Gesture.SHRUG, b.build());
+        }
+        // ------------------------------------------------------------ STRETCH: arms over the head, leaning back
+        {
+            var b = AnimationDefinition.Builder.withLength(1.7F);
+            b.addAnimation("right_arm", rot(k(0, 0, 0, 0), k(0.4F, -25, 0, 140), k(1.15F, -25, 0, 148), k(1.7F, 0, 0, 0)));
+            b.addAnimation("left_arm", rot(k(0, 0, 0, 0), k(0.4F, -25, 0, -140), k(1.15F, -25, 0, -148), k(1.7F, 0, 0, 0)));
+            b.addAnimation("torso", rot(k(0, 0, 0, 0), k(0.4F, -9, 0, 0), k(1.15F, -9, 0, 0), k(1.7F, 0, 0, 0)));
+            b.addAnimation("head", rot(k(0, 0, 0, 0), k(0.4F, -20, 0, 0), k(0.8F, -20, 0, 5), k(1.15F, -20, 0, -5),
+                    k(1.7F, 0, 0, 0)));
+            for (String bone : BODY) {
+                b.addAnimation(bone, pos(k(0, 0, 0, 0), k(0.5F, 0, 0.7F, 0), k(1.15F, 0, 0.7F, 0), k(1.7F, 0, 0, 0)));
+            }
+            ALL.put(Gesture.STRETCH, b.build());
+        }
+        // ------------------------------------------------------------ LOOK_AROUND: left, right, back
+        {
+            var b = AnimationDefinition.Builder.withLength(2.1F);
+            b.addAnimation("head", rot(k(0, 0, 0, 0), k(0.4F, 0, 48, 5), k(0.95F, 0, 48, 5), k(1.4F, 0, -48, -5),
+                    k(1.8F, 0, -48, -5), k(2.1F, 0, 0, 0)));
+            b.addAnimation("torso", rot(k(0, 0, 0, 0), k(0.45F, 0, 10, 0), k(0.95F, 0, 10, 0), k(1.45F, 0, -10, 0),
+                    k(1.8F, 0, -10, 0), k(2.1F, 0, 0, 0)));
+            ALL.put(Gesture.LOOK_AROUND, b.build());
+        }
+    }
+
+    // ---------------------------------------------------------------- tiny builders
+
+    private record K(float t, float x, float y, float z, boolean linear) {
+    }
+
+    /** A smooth (Catmull-Rom) keyframe. */
+    private static K k(float t, float x, float y, float z) {
+        return new K(t, x, y, z, false);
+    }
+
+    /** A linear keyframe: for hops, so a landing never dips through the ground. */
+    private static K lin(float t, float x, float y, float z) {
+        return new K(t, x, y, z, true);
+    }
+
+    private static AnimationChannel rot(K... keys) {
+        Keyframe[] frames = new Keyframe[keys.length];
+        for (int i = 0; i < keys.length; i++) {
+            K k = keys[i];
+            frames[i] = new Keyframe(k.t, KeyframeAnimations.degreeVec(k.x, k.y, k.z), interp(k));
+        }
+        return new AnimationChannel(AnimationChannel.Targets.ROTATION, frames);
+    }
+
+    private static AnimationChannel pos(K... keys) {
+        Keyframe[] frames = new Keyframe[keys.length];
+        for (int i = 0; i < keys.length; i++) {
+            K k = keys[i];
+            frames[i] = new Keyframe(k.t, KeyframeAnimations.posVec(k.x, k.y, k.z), interp(k));
+        }
+        return new AnimationChannel(AnimationChannel.Targets.POSITION, frames);
+    }
+
+    private static AnimationChannel.Interpolation interp(K k) {
+        return k.linear ? AnimationChannel.Interpolations.LINEAR : AnimationChannel.Interpolations.CATMULLROM;
+    }
+}
