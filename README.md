@@ -156,7 +156,7 @@ Testado com os mods do Bubie Pack carregados (`tools/prepare-pack-test.sh` e `./
 | `./gradlew runShots` | Monta cenas e tira as screenshots de `run/screenshots` (só desenvolvimento) |
 | `python tools/gen_textures.py` | Redesenha todas as texturas a partir da paleta do bubie.gg |
 
-O plano do mod está em [docs/PLANO.md](docs/PLANO.md).
+Instruções para agentes de IA (Claude, DeepSeek, Antigravity e outros): [AGENTS.md](AGENTS.md).
 
 ## Changelog
 ### 1.6.0
