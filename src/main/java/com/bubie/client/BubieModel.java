@@ -84,7 +84,7 @@ public class BubieModel extends HierarchicalModel<BubieEntity> implements ArmedM
         // a heavy head: turns fully, nods only halfway
         head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
         head.xRot = headPitch * Mth.DEG_TO_RAD * 0.5F;
-        head.y += Mth.sin(ageInTicks * 0.08F) * 0.25F; // idle bob
+        head.y += (Mth.sin(ageInTicks * 0.08F) + 1.0F) * 0.15F; // idle bob, down only: a rising head opens a gap
 
         float walk = limbSwing * 0.9F;
         float swing = Math.min(1.0F, limbSwingAmount * 1.4F);
@@ -116,7 +116,7 @@ public class BubieModel extends HierarchicalModel<BubieEntity> implements ArmedM
             // dancing to the beat (about 120 bpm): head nods and sways, arms pump; walking still moves the legs
             float beat = ageInTicks * Mth.PI / 5.0F;
             head.zRot = Mth.sin(beat * 0.5F) * 0.12F;
-            head.y += Math.abs(Mth.sin(beat)) * -0.6F;
+            head.y += Math.abs(Mth.sin(beat)) * 0.6F; // nods down on the beat (up would lift it off the hoodie)
             torso.zRot = Mth.sin(beat * 0.5F) * 0.05F;
             if (limbSwingAmount < 0.1F && attackTime <= 0.0F) {
                 rightArm.zRot = 0.5F + Mth.sin(beat) * 0.35F;

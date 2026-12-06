@@ -11,7 +11,9 @@ import java.util.Map;
 
 /**
  * The keyframes of each {@link Gesture}, added on top of the pose BubieModel computes (walking, sitting, the idle bob).
- * Every channel starts and ends at zero, so a gesture never pops in or out. Bones: head, torso, right_arm, left_arm,
+ * Every channel starts and ends at zero, so a gesture never pops in or out. Parts never rise apart from each other
+ * (a raised torso or head opens a gap over the legs or under the monitor): only the whole body moves up, in a hop;
+ * otherwise a part may only sink into the one below it. Bones: head, torso, right_arm, left_arm,
  * right_leg, left_leg. Rotations in degrees (x+ tips forward/down, an arm's x- raises it in front; right_arm z+ and
  * left_arm z- raise it sideways), positions in model pixels (y+ is up).
  * <p>
@@ -35,9 +37,9 @@ public final class BubieAnimations {
             var b = AnimationDefinition.Builder.withLength(1.7F);
             b.addAnimation("head", rot(k(0, 14, 0, 0), k(0.5F, 14, 0, 0), k(0.65F, -10, 0, 0), k(0.8F, 5, 0, 0),
                     k(0.95F, 0, 0, 0), k(1.2F, 0, 0, -6), k(1.45F, 0, 0, 6), k(1.7F, 0, 0, 0)));
-            b.addAnimation("head", pos(lin(0, 0, -1.6F, 0), lin(0.5F, 0, -1.6F, 0), lin(0.62F, 0, 0.8F, 0),
+            b.addAnimation("head", pos(lin(0, 0, -1.6F, 0), lin(0.5F, 0, -1.6F, 0), lin(0.62F, 0, 0, 0),
                     lin(0.78F, 0, 0, 0), lin(1.7F, 0, 0, 0)));
-            b.addAnimation("torso", pos(lin(0, 0, -0.6F, 0), lin(0.5F, 0, -0.6F, 0), lin(0.62F, 0, 0.4F, 0),
+            b.addAnimation("torso", pos(lin(0, 0, -0.6F, 0), lin(0.5F, 0, -0.6F, 0), lin(0.62F, 0, 0, 0),
                     lin(0.78F, 0, 0, 0), lin(1.7F, 0, 0, 0)));
             b.addAnimation("right_arm", rot(k(0, 18, 0, -6), k(0.5F, 18, 0, -6), k(0.68F, -35, 0, 30),
                     k(0.85F, 6, 0, 0), k(1.0F, 0, 0, 0), k(1.7F, 0, 0, 0)));
@@ -69,9 +71,10 @@ public final class BubieAnimations {
             var b = AnimationDefinition.Builder.withLength(1.1F);
             b.addAnimation("right_arm", rot(k(0, 0, 0, 0), k(0.22F, -20, 0, 40), k(0.75F, -20, 0, 40), k(1.1F, 0, 0, 0)));
             b.addAnimation("left_arm", rot(k(0, 0, 0, 0), k(0.22F, -20, 0, -40), k(0.75F, -20, 0, -40), k(1.1F, 0, 0, 0)));
-            for (String bone : new String[]{"right_arm", "left_arm", "torso", "head"}) {
+            for (String bone : new String[]{"right_arm", "left_arm"}) {
                 b.addAnimation(bone, pos(k(0, 0, 0, 0), k(0.22F, 0, 1.0F, 0), k(0.75F, 0, 1.0F, 0), k(1.1F, 0, 0, 0)));
             }
+            b.addAnimation("head", pos(k(0, 0, 0, 0), k(0.22F, 0, -0.8F, 0), k(0.75F, 0, -0.8F, 0), k(1.1F, 0, 0, 0)));
             b.addAnimation("head", rot(k(0, 0, 0, 0), k(0.25F, 4, 0, 16), k(0.75F, 4, 0, 16), k(1.1F, 0, 0, 0)));
             ALL.put(Gesture.SHRUG, b.build());
         }
@@ -83,9 +86,6 @@ public final class BubieAnimations {
             b.addAnimation("torso", rot(k(0, 0, 0, 0), k(0.4F, -9, 0, 0), k(1.15F, -9, 0, 0), k(1.7F, 0, 0, 0)));
             b.addAnimation("head", rot(k(0, 0, 0, 0), k(0.4F, -20, 0, 0), k(0.8F, -20, 0, 5), k(1.15F, -20, 0, -5),
                     k(1.7F, 0, 0, 0)));
-            for (String bone : BODY) {
-                b.addAnimation(bone, pos(k(0, 0, 0, 0), k(0.5F, 0, 0.7F, 0), k(1.15F, 0, 0.7F, 0), k(1.7F, 0, 0, 0)));
-            }
             ALL.put(Gesture.STRETCH, b.build());
         }
         // ------------------------------------------------------------ LOOK_AROUND: left, right, back
