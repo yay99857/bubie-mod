@@ -13,6 +13,17 @@ Não lançar as 3 versões de Minecraft para todo micro-patch (`X.Y.Z`):
   - Acumula melhorias e correções estabilizadas na `1.21.1` e faz **uma única rodada de port + GameTests**.
   - Economiza ~60–70% do esforço repetitivo e entrega releases bem mais polidas nas outras versões.
 
+## 1.1 Ritmo de Publicação — no máximo 1 release por semana
+
+> Registrado em 2026-12-05. Motivo: da `1.0.0` (2026-11-20) à `2.5.0` (2026-12-05) saíram ~25 versões em 15 dias, 7 delas só em 05/12; a `2.3.1` desfez os chapéus de profissão no mesmo dia em que entraram (voltaram na `2.4.0`). Versão demais cansa quem joga e quem monta modpacks, enfileira aprovações no CurseForge e leva bug para o jogador.
+
+- **No máximo 1 release (`Release`) por semana** no CurseForge. As mudanças se acumulam na `main` e saem juntas.
+- **Fora do ciclo, só hotfix** de crash, perda de itens/inventário ou corrupção de save (`X.Y.Z`). Visual, texto, balanceamento e funcionalidade esperam o próximo ciclo.
+- **Funcionalidade nova sai primeiro como `Beta`** no CurseForge (`X.Y.0-beta.N`, `releaseType: beta`). Vira `Release` depois de **pelo menos 3 dias** sem bug relevante. O Bubie Pack e os ports (`forge-1.20.1`, `mc-26.3`) só recebem a versão `Release`.
+- **Antes de publicar:** além de `./gradlew build runGameTestServer` e `runPackGameTest`, **jogar** a versão no Bubie Pack (de preferência com amigos), abrindo cada tela que mudou. GameTest não pega layout de tela (ex.: o botão "Chapéu da profissão" sobreposto ao Cancelar na `2.5.0`).
+- **Um changelog por ciclo:** uma lista curta de novidades da semana, que serve também para divulgar.
+- **Não renumerar** versões já publicadas; a regra vale daqui para frente.
+
 ## 2. Prioridade por Mod
 
 Baseline observada no CurseForge em 2026-12-05 (downloads recentes por versão de MC):
