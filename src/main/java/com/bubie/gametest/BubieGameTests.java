@@ -235,18 +235,18 @@ public class BubieGameTests {
         });
     }
 
-    /** Nothing to do and half a battery: it walks to its Station and tops up instead of standing in the field. */
+    /** Nothing to do and an almost empty battery: it walks to its Station and charges. */
     @GameTest(template = FIELD, timeoutTicks = 2400)
-    public static void idleBubieTopsUpAtStation(GameTestHelper helper) {
+    public static void idleBubieChargesAtStationWhenAlmostEmpty(GameTestHelper helper) {
         floor(helper, Blocks.STONE);
         BlockPos station = new BlockPos(11, 1, 11);
         helper.setBlock(station, Bubie.STATION.get());
         com.bubie.block.StationBlockEntity be = helper.getBlockEntity(station);
-        be.items().setStackInSlot(com.bubie.block.StationBlockEntity.FUEL, new ItemStack(Items.REDSTONE_BLOCK));
+        be.items().setStackInSlot(com.bubie.block.StationBlockEntity.FUEL, new ItemStack(Items.REDSTONE_BLOCK, 4));
         BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(3, 1, 3));
         bubie.setJob(JobType.FARMER); // nothing to farm here
         bubie.setHome(helper.absolutePos(station));
-        bubie.setEnergy(bubie.getMaxEnergy() / 2);
+        bubie.setEnergy(bubie.getMaxEnergy() * 4 / 100);
         bubie.setMode(Mode.WORK);
         helper.succeedWhen(() -> {
             helper.assertTrue(bubie.energyFraction() >= 0.9F, "topped up at the Station, energy " + bubie.getEnergy()
@@ -257,8 +257,8 @@ public class BubieGameTests {
     }
 
     /**
-     * A Bubie at work only stops to charge when its battery is almost empty (under 5%): no bedtime, no going home at
-     * 10%. Night is not part of the decision any more, so the time of day is left alone (tests share the world).
+     * A Bubie in Work mode only goes to charge when its battery is almost empty (under 5%): no bedtime, no going home
+     * at 10%, no topping up when idle. Night is not part of the decision any more, so the time of day is left alone (tests share the world).
      */
     @GameTest(template = FIELD, timeoutTicks = 20)
     public static void workingBubieChargesOnlyUnderFivePercent(GameTestHelper helper) {
@@ -276,6 +276,9 @@ public class BubieGameTests {
         helper.assertTrue(!rest.canUse(), "at 8% it keeps working");
         bubie.setEnergy(max * 4 / 100);
         helper.assertTrue(rest.canUse(), "at 4% it goes home to charge");
+        bubie.setStatus(com.bubie.entity.Status.NOTHING_TO_DO);
+        bubie.setEnergy(max / 2);
+        helper.assertTrue(!rest.canUse(), "with nothing to do and half a battery it stays where it is");
         helper.succeed();
     }
 

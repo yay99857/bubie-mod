@@ -11,21 +11,18 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import java.util.EnumSet;
 
 /**
- * A working Bubie with a station goes home when its battery is almost empty, or when it has nothing to do and is not
- * full: an idle Bubie might as well top up instead of standing in the field. It never stops working for the time of
- * day: a Bubie deep in a cave has no use for a bedtime. It stays there until it is charged; the station does the
- * charging.
+ * A Bubie in Work mode with a station goes home only when its battery is almost empty (under 5%), whether it is busy
+ * or has nothing left to do. It never stops for the time of day: a Bubie deep in a cave has no use for a bedtime. It
+ * stays there until it is charged; the station does the charging.
  */
 public class RestGoal extends Goal {
     /** Below this it stops working and comes home to charge. */
     private static final float COME_HOME = 0.05F;
-    /** An idle Bubie tops up when it is under this. */
-    private static final float TOP_UP_BELOW = 0.80F;
     /** It is done charging at this. */
     private static final float CHARGED = 0.95F;
     /** A station that has not moved the needle for this long is out of fuel: let the Bubie go back to work. */
     private static final int NO_POWER_TICKS = 100;
-    /** Cooldown before retrying an unpowered station for charging/top-up. */
+    /** Cooldown before retrying an unpowered station for charging. */
     private static final int NO_POWER_COOLDOWN = 400;
 
     private final BubieEntity bubie;
@@ -49,18 +46,11 @@ public class RestGoal extends Goal {
                 && bubie.level().getBlockState(h).is(Bubie.STATION.get());
     }
 
-    /** Nothing left to do and not full: worth a trip to the station. */
-    private boolean idleNeedsTopUp() {
-        if (!BubieConfig.REQUIRE_ENERGY.get()) return false;
-        Status s = bubie.getStatus();
-        return (s == Status.NOTHING_TO_DO || s == Status.DONE) && bubie.energyFraction() < TOP_UP_BELOW;
-    }
-
     @Override
     public boolean canUse() {
         if (bubie.getMode() != Mode.WORK || !homeExists()) return false;
         if (bubie.level().getGameTime() < noPowerUntil) return false;
-        return lowBattery(COME_HOME) || idleNeedsTopUp();
+        return lowBattery(COME_HOME);
     }
 
     @Override
