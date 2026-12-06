@@ -2,9 +2,9 @@
 
 # Bubie
 
-> **Branch `forge-1.20.1`: versão final congelada.** É o Bubie 2.0.1 portado para **Minecraft 1.20.1 (Forge 47.1.3 ou mais novo;
-> o mesmo jar roda no NeoForge 1.20.1)**, incluindo a tarefa **Construtor** com o port do Base Blueprint 1.4.0 para Forge 1.20.1.
-> Após o 2.0.1, esta branch está congelada; as novidades seguem na versão de NeoForge 1.21.1 (`main`).
+> **Branch `forge-1.20.1`:** o Bubie portado para **Minecraft 1.20.1 (Forge 47.1.3 ou mais novo; o mesmo jar roda no
+> NeoForge 1.20.1)**, incluindo a tarefa **Construtor** com o port do Base Blueprint para Forge 1.20.1.
+> Continua recebendo as versões grandes (`X.Y.0`) da `main`, depois que elas saem como release.
 
 Mod para **Minecraft 1.20.1 (Forge 47)**. O Bubie é um robozinho
 (tela CRT creme, olhos âmbar, moletom preto) como ajudante: segue você, carrega itens e, com uma tarefa e uma
@@ -150,10 +150,10 @@ Fundição (minérios saem em barra) e Eficiência (−40% de energia). Chips ig
 
 | `python tools/gen_textures.py` | Redesenha todas as texturas a partir da paleta do bubie.gg |
 
-O plano do mod está em [docs/PLANO.md](docs/PLANO.md).
+Instruções para agentes de IA (Claude, DeepSeek, Antigravity e outros): [AGENTS.md](AGENTS.md).
 
 ## Changelog
-### 2.0.1 (Forge 1.20.1 — versão final congelada)
+### 2.0.1 (Forge 1.20.1)
 - **Drives:** o que o Bubie carrega agora fica no drive dele (**HD** com 18 espaços de fábrica, **SSD** com 36). Tirar o drive leva a carga junto. Bubies antigos com Chip de Armazenamento ganham um SSD automaticamente (e há receita para converter 2 Chips de Armazenamento + diamante em SSD).
 - **Nomear no menu:** clique no nome do Bubie sobre o inventário para renomeá-lo.
 - **Abre o próprio caminho:** quando não há rota até o trabalho ou o baú, planeja com A* e cava/constrói degraus, túneis ou pontes temporários, fechando os buracos ao terminar; se ficar preso de verdade, mostra **?**.
