@@ -112,6 +112,7 @@ public class WorldViewGameTests {
     @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
     public static void worldViewDrawsAQuarryArea(GameTestHelper helper) {
         BubieEntity bubie = bubie(helper);
+        bubie.setJob(com.bubie.entity.JobType.QUARRY);
         ServerPlayer owner = player(helper, bubie, true, 2);
         // drawn upward from the test floor: the depth below a test structure may be under the world's bottom
         BlockPos a = helper.absolutePos(new BlockPos(2, 1, 2)), b = helper.absolutePos(new BlockPos(9, 17, 6));
@@ -146,6 +147,18 @@ public class WorldViewGameTests {
                 helper.absolutePos(new BlockPos(2, 1, 2)), helper.absolutePos(new BlockPos(6, 3, 6)));
         helper.assertTrue(result == WorldTargets.Result.NOT_ALLOWED, "someone else's Bubie takes no area, got " + result);
         helper.assertTrue(bubie.getMarkedArea() == null, "no area was set, got " + bubie.getMarkedArea());
+        helper.succeed();
+    }
+
+    /** A Bubie without a job takes the area too, but keeps following until a job is picked. */
+    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    public static void worldViewAreaWithoutAJobKeepsFollowing(GameTestHelper helper) {
+        BubieEntity bubie = bubie(helper);
+        ServerPlayer owner = player(helper, bubie, true, 2);
+        WorldTargets.Result result = WorldTargets.applyArea(owner, bubie,
+                helper.absolutePos(new BlockPos(2, 1, 2)), helper.absolutePos(new BlockPos(6, 3, 6)));
+        helper.assertTrue(result == WorldTargets.Result.AREA_SET, "the area is taken, got " + result);
+        helper.assertTrue(bubie.getMode() == Mode.FOLLOW, "no job, no work: it keeps following, got " + bubie.getMode());
         helper.succeed();
     }
 }

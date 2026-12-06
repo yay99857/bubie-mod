@@ -62,7 +62,7 @@ public final class WorldTargets {
         if (!level.isLoaded(area.min()) || !level.isLoaded(area.max())
                 || area.center().distToCenterSqr(bubie.position()) > (double) reach * reach) return Result.TOO_FAR;
         bubie.setArea(area);
-        bubie.setMode(Mode.WORK);
+        if (bubie.getJob().works()) bubie.setMode(Mode.WORK);
         cheer(bubie);
         return Result.AREA_SET;
     }

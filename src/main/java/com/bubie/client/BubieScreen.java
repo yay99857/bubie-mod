@@ -355,8 +355,8 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         label(g, Component.translatable("bubie.ui.job"), x, y);
         y += 10;
         JobType job = bubie.getJob();
-        button(g, x, y, 14, 13, Component.literal("◀"), false, () -> send(BubieCommandPayload.SET_JOB, job.ordinal() - 1), tip("job"));
-        button(g, x + w - 14, y, 14, 13, Component.literal("▶"), false, () -> send(BubieCommandPayload.SET_JOB, job.ordinal() + 1), tip("job"));
+        button(g, x, y, 14, 13, Component.literal("◀"), false, () -> send(BubieCommandPayload.SET_JOB, job.step(-1).ordinal()), tip("job"));
+        button(g, x + w - 14, y, 14, 13, Component.literal("▶"), false, () -> send(BubieCommandPayload.SET_JOB, job.step(1).ordinal()), tip("job"));
         BubieUi.button(g, theme(), font, x + 15, y, w - 30, 13, Component.translatable(job.key()), true, false);
         y += 17;
         if (job == JobType.DUMMY) {
@@ -538,9 +538,10 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         button(g, x, y, w, 13, Component.translatable("bubie.ui.edit_look"), false, () -> minecraft.setScreen(new LookScreen(this, bubie)));
         y += 17;
 
-        // Follow / Stay / Work in one row: the mode is the first thing you reach for
-        Mode[] modes = Mode.values();
-        int bw = (w - 2) / 3;
+        // Follow / Stay / Work in one row: the mode is the first thing you reach for. Without a job there is no Work.
+        boolean hasJob = bubie.getJob().works();
+        Mode[] modes = hasJob ? Mode.values() : new Mode[]{Mode.FOLLOW, Mode.STAY};
+        int bw = (w - (modes.length - 1)) / modes.length;
         for (int i = 0; i < modes.length; i++) {
             Mode mode = modes[i];
             int bx = x + i * (bw + 1);
@@ -549,6 +550,7 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
                     tip("mode." + mode.name().toLowerCase()));
         }
         y += 17;
+        if (!hasJob) y = paragraph(g, Component.translatable("bubie.ui.no_job"), x, y, theme().dim()) + 4;
 
         // deliver what it carries to its Station, without leaving the home tab
         if (bubie.getMode() != Mode.WORK && bubie.getHome() != null) {

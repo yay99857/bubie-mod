@@ -206,7 +206,7 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         super.defineSynchedData(builder);
         builder.define(DATA_OWNER, Optional.empty());
         builder.define(DATA_MODE, (byte) Mode.FOLLOW.ordinal());
-        builder.define(DATA_JOB, (byte) JobType.LUMBERJACK.ordinal());
+        builder.define(DATA_JOB, (byte) JobType.NONE.ordinal());
         builder.define(DATA_MINE_MODE, (byte) MineMode.VEIN.ordinal());
         builder.define(DATA_COURIER_MODE, (byte) CourierMode.GATHER.ordinal());
         builder.define(DATA_FILTER, (byte) DigFilter.ALL);
@@ -326,8 +326,9 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         }
     }
 
+    /** Work mode needs a job: a Bubie with {@link JobType#NONE} only follows or stays. */
     public void setMode(Mode mode) {
-        if (mode == getMode()) return;
+        if (mode == getMode() || (mode == Mode.WORK && !getJob().works())) return;
         entityData.set(DATA_MODE, (byte) mode.ordinal());
         getNavigation().stop();
         runner.reset();
@@ -342,6 +343,8 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         entityData.set(DATA_JOB, (byte) job.ordinal());
         updateCarriedPreview();
         runner.reset();
+        // taking its job away while it works: it comes back to follow
+        if (!job.works() && getMode() == Mode.WORK) setMode(Mode.FOLLOW);
     }
 
     public MineMode getMineMode() {
