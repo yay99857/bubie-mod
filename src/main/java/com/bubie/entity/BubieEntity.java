@@ -85,6 +85,8 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Byte> DATA_MODE = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_JOB = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_MINE_MODE = define(EntityDataSerializers.BYTE);
+    /** The way the Miner's tunnel goes (a Direction's 3D data value), or -1: along the area's long side. */
+    private static final EntityDataAccessor<Byte> DATA_TUNNEL_DIR = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_COURIER_MODE = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_FILTER = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_FACE = define(EntityDataSerializers.BYTE);
@@ -208,6 +210,7 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         builder.define(DATA_MODE, (byte) Mode.FOLLOW.ordinal());
         builder.define(DATA_JOB, (byte) JobType.NONE.ordinal());
         builder.define(DATA_MINE_MODE, (byte) MineMode.VEIN.ordinal());
+        builder.define(DATA_TUNNEL_DIR, (byte) -1);
         builder.define(DATA_COURIER_MODE, (byte) CourierMode.GATHER.ordinal());
         builder.define(DATA_FILTER, (byte) DigFilter.ALL);
         builder.define(DATA_FACE, (byte) Face.IDLE.ordinal());
@@ -349,6 +352,20 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
 
     public MineMode getMineMode() {
         return MineMode.byId(entityData.get(DATA_MINE_MODE));
+    }
+
+    /** Which way the Miner's tunnel goes, as drawn in the 3D view; null: along the area's long side. */
+    @Nullable
+    public Direction getTunnelDir() {
+        int id = entityData.get(DATA_TUNNEL_DIR);
+        return id < 2 || id > 5 ? null : Direction.from3DDataValue(id);
+    }
+
+    public void setTunnelDir(@Nullable Direction dir) {
+        byte id = (byte) (dir == null || !dir.getAxis().isHorizontal() ? -1 : dir.get3DDataValue());
+        if (id == entityData.get(DATA_TUNNEL_DIR)) return;
+        entityData.set(DATA_TUNNEL_DIR, id);
+        runner.reset();
     }
 
     public void setMineMode(MineMode mode) {
@@ -596,9 +613,11 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         return min.isPresent() && max.isPresent() ? new WorkArea(min.get(), max.get()) : null;
     }
 
+    /** A new area forgets the tunnel's direction: the 3D view sets it again right after, the Clipboard doesn't. */
     public void setArea(@Nullable WorkArea area) {
         entityData.set(DATA_AREA_MIN, area == null ? Optional.empty() : Optional.of(area.min()));
         entityData.set(DATA_AREA_MAX, area == null ? Optional.empty() : Optional.of(area.max()));
+        entityData.set(DATA_TUNNEL_DIR, (byte) -1);
         runner.reset();
     }
 
@@ -1368,6 +1387,7 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         tag.putByte("Mode", (byte) getMode().ordinal());
         tag.putByte("Job", (byte) getJob().ordinal());
         tag.putByte("MineMode", (byte) getMineMode().ordinal());
+        tag.putByte("TunnelDir", entityData.get(DATA_TUNNEL_DIR));
         tag.putByte("CourierMode", (byte) getCourierMode().ordinal());
         tag.putByte("DigFilter", (byte) getDigFilter());
         tag.putByte("Radius", entityData.get(DATA_RADIUS));
@@ -1409,6 +1429,7 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         WorkArea area = tag.contains("Area") ? WorkArea.load(tag.getCompound("Area")) : null;
         entityData.set(DATA_AREA_MIN, area == null ? Optional.empty() : Optional.of(area.min()));
         entityData.set(DATA_AREA_MAX, area == null ? Optional.empty() : Optional.of(area.max()));
+        entityData.set(DATA_TUNNEL_DIR, tag.contains("TunnelDir") ? tag.getByte("TunnelDir") : (byte) -1);
         setChest(tag.contains("Chest") ? BlockPos.of(tag.getLong("Chest")) : null);
         setHome(tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null,
                 tag.contains("HomeDim") ? tag.getString("HomeDim") : null);
