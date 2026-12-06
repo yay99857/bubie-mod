@@ -829,6 +829,16 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         return previewLook != null ? previewLook : getSavedLook();
     }
 
+    /**
+     * Client only: dresses a Bubie that is never added to the world as the one folded into an item (its look, its job
+     * for the hat, its tool), for the item's 3D icon. Sets the synced values directly, so no job logic runs.
+     */
+    public void showAsItem(Look look, JobType job, ItemStack tool) {
+        previewLook = look;
+        entityData.set(DATA_JOB, (byte) job.ordinal());
+        setItemSlot(EquipmentSlot.MAINHAND, tool);
+    }
+
     public Look getSavedLook() {
         return Look.unpack(entityData.get(DATA_LOOK));
     }
