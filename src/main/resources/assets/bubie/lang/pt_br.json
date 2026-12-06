@@ -282,7 +282,7 @@
   "bubie.ui.tip.show": "Contorna no mundo a área de trabalho, o baú e a casa por dez segundos.",
   "bubie.ui.tip.clear_area": "Esquece a área marcada: o Bubie volta a trabalhar em volta do baú.",
   "bubie.ui.tip.clear_chest": "Esquece o baú: ele guarda o que coleta no próprio inventário.",
-  "bubie.ui.tip.clear_home": "Esquece a Estação: ele não vai mais lá para carregar nem à noite.",
+  "bubie.ui.tip.clear_home": "Esquece a Estação: ele não vai mais lá para carregar.",
   "bubie.ui.tip.dj.play": "Toca o disco do slot abaixo.",
   "bubie.ui.tip.dj.stop": "Parar a música",
   "bubie.status.where.area": "na área marcada",

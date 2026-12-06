@@ -256,6 +256,29 @@ public class BubieGameTests {
         });
     }
 
+    /**
+     * A Bubie at work only stops to charge when its battery is almost empty (under 5%): no bedtime, no going home at
+     * 10%. Night is not part of the decision any more, so the time of day is left alone (tests share the world).
+     */
+    @GameTest(template = FIELD, timeoutTicks = 20)
+    public static void workingBubieChargesOnlyUnderFivePercent(GameTestHelper helper) {
+        floor(helper, Blocks.STONE);
+        BlockPos station = new BlockPos(11, 1, 11);
+        helper.setBlock(station, Bubie.STATION.get());
+        BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(3, 1, 3));
+        bubie.setJob(JobType.MINER);
+        bubie.setHome(helper.absolutePos(station));
+        bubie.setMode(Mode.WORK);
+        com.bubie.entity.ai.RestGoal rest = new com.bubie.entity.ai.RestGoal(bubie);
+        int max = bubie.getMaxEnergy();
+        bubie.setStatus(com.bubie.entity.Status.WORKING);
+        bubie.setEnergy(max * 8 / 100);
+        helper.assertTrue(!rest.canUse(), "at 8% it keeps working");
+        bubie.setEnergy(max * 4 / 100);
+        helper.assertTrue(rest.canUse(), "at 4% it goes home to charge");
+        helper.succeed();
+    }
+
     /** What it carries shows in its free hand; a tool in that hand wins, and empty storage shows nothing. */
     @GameTest(template = FIELD, timeoutTicks = 40)
     public static void carriedPreviewShowsWhatItCarries(GameTestHelper helper) {

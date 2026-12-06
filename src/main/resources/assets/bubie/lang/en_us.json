@@ -282,7 +282,7 @@
   "bubie.ui.tip.show": "Outlines the work area, the chest and home in the world for ten seconds.",
   "bubie.ui.tip.clear_area": "Forgets the marked area: the Bubie goes back to working around its chest.",
   "bubie.ui.tip.clear_chest": "Forgets the chest: it keeps what it collects in its own storage.",
-  "bubie.ui.tip.clear_home": "Forgets its home Station: it no longer goes there to charge or at night.",
+  "bubie.ui.tip.clear_home": "Forgets its home Station: it no longer goes there to charge.",
   "bubie.ui.tip.dj.play": "Play the disc in the slot below.",
   "bubie.ui.tip.dj.stop": "Stop the music",
   "bubie.status.where.area": "in its marked area",

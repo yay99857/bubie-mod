@@ -282,7 +282,7 @@
   "bubie.ui.tip.show": "Marca en el mundo el área de trabajo, el cofre y la casa durante diez segundos.",
   "bubie.ui.tip.clear_area": "Olvida el área marcada: el Bubie vuelve a trabajar alrededor de su cofre.",
   "bubie.ui.tip.clear_chest": "Olvida el cofre: guarda lo que recoge en su propio inventario.",
-  "bubie.ui.tip.clear_home": "Olvida su Estación: ya no va allí a cargar ni de noche.",
+  "bubie.ui.tip.clear_home": "Olvida su Estación: ya no va allí a cargar.",
   "bubie.ui.tip.dj.play": "Reproduce el disco de la ranura de abajo.",
   "bubie.ui.tip.dj.stop": "Parar la música",
   "bubie.status.where.area": "en su área marcada",

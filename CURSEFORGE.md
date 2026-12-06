@@ -33,7 +33,7 @@ Meet **Bubie**: a tiny retro CRT monitor in a hoodie that lives in your base, ch
 - **Never dies:** players can't hurt it, and at 0 HP it shuts down into its item with every drive, tool, chip and color intact. Runs from monsters instead of feeding them.
 - **Smart pathfinding:** opens wooden doors (and shuts them behind it), routes around fire, lava and hazards, swaps worn tools for fresh ones from its chest, and when no path exists it digs steps, tunnels or bridges — then **fills every hole back in** afterwards.
 - **Runs on Redstone or FE — zero mods required:** feed plain redstone dust (5 min) or blocks (45 min) directly into the Bubie or its **Bubie Station**, or plug in any FE cable / pocket battery.
-- **The Bubie Station & Wireless Tracker:** charges nearby Bubies, stores loot, gives them a home at night, and shows every Bubie's face, job, status, battery, coordinates and direction — even in unloaded chunks. Link a **Wireless Station** (Shift + click) to check them from anywhere.
+- **The Bubie Station & Wireless Tracker:** charges nearby Bubies, stores loot, and shows every Bubie's face, job, status, battery, coordinates and direction — even in unloaded chunks. Link a **Wireless Station** (Shift + click) to check them from anywhere.
 - **Swappable Drives & Chips:** cargo lives on its **Hard Drive** (18 slots) or **SSD** (36 slots) — pop the drive out to move items between Bubies or into your pocket. Upgrade with **Speed, Range, Magnet, Smelting** and **Efficiency** chips.
 
 ---
@@ -106,7 +106,7 @@ Multiple Bubies in the same area automatically split work without fighting over 
 - **Nunca morre:** jogadores não o machucam e, ao chegar a 0 de vida, desliga e vira item sem perder nada (disco, ferramenta, chips e visual).
 - **IA esperta:** abre portas de madeira (e fecha atrás de si), desvia de fogo/lava/perigos, troca ferramenta gasta por uma boa no baú e, se não houver caminho, cava degraus, túneis ou pontes — **tapando tudo depois**.
 - **100% standalone (sem precisar de outros mods):** funciona com redstone direto (no Bubie ou na **Estação do Bubie**) ou com qualquer cabo de FE.
-- **Estação e Rastreador Sem Fio:** carrega, guarda itens, abriga à noite e mostra cara, tarefa, bateria, coordenadas e direção de cada Bubie — mesmo em chunks descarregados.
+- **Estação e Rastreador Sem Fio:** carrega, guarda itens e mostra cara, tarefa, bateria, coordenadas e direção de cada Bubie — mesmo em chunks descarregados.
 - **Discos e Chips:** tudo fica salvo no **HD** (18 espaços) ou **SSD** (36 espaços) removível. 4 espaços de chips: Velocidade, Alcance, Ímã, Fundição e Eficiência.
 
 ### 🤖 Tarefas (Jobs)

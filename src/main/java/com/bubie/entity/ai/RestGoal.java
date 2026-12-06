@@ -3,7 +3,6 @@ package com.bubie.entity.ai;
 import com.bubie.Bubie;
 import com.bubie.BubieConfig;
 import com.bubie.entity.BubieEntity;
-import com.bubie.entity.JobType;
 import com.bubie.entity.Mode;
 import com.bubie.entity.Status;
 import net.minecraft.core.BlockPos;
@@ -12,13 +11,14 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import java.util.EnumSet;
 
 /**
- * A working Bubie with a station goes home when its battery is low, at night (if the server allows it) or when it has
- * nothing to do and is not full: an idle Bubie might as well top up instead of standing in the field. It stays there
- * until it is charged (and it is day again). The station does the charging.
+ * A working Bubie with a station goes home when its battery is almost empty, or when it has nothing to do and is not
+ * full: an idle Bubie might as well top up instead of standing in the field. It never stops working for the time of
+ * day: a Bubie deep in a cave has no use for a bedtime. It stays there until it is charged; the station does the
+ * charging.
  */
 public class RestGoal extends Goal {
-    /** Below this it comes home to charge. */
-    private static final float COME_HOME = 0.1F;
+    /** Below this it stops working and comes home to charge. */
+    private static final float COME_HOME = 0.05F;
     /** An idle Bubie tops up when it is under this. */
     private static final float TOP_UP_BELOW = 0.80F;
     /** It is done charging at this. */
@@ -42,11 +42,6 @@ public class RestGoal extends Goal {
         return BubieConfig.REQUIRE_ENERGY.get() && bubie.energyFraction() < below;
     }
 
-    private boolean night() {
-        // the Guard's work is the night
-        return BubieConfig.REST_AT_NIGHT.get() && bubie.level().isNight() && bubie.getJob() != JobType.GUARD && !bubie.isDummy();
-    }
-
     /** With a Station (in this world) to charge at. */
     private boolean homeExists() {
         BlockPos h = bubie.getHome();
@@ -64,7 +59,6 @@ public class RestGoal extends Goal {
     @Override
     public boolean canUse() {
         if (bubie.getMode() != Mode.WORK || !homeExists()) return false;
-        if (night()) return true;
         if (bubie.level().getGameTime() < noPowerUntil) return false;
         return lowBattery(COME_HOME) || idleNeedsTopUp();
     }
@@ -81,7 +75,7 @@ public class RestGoal extends Goal {
             }
             return true;
         }
-        return night();
+        return false;
     }
 
     @Override
