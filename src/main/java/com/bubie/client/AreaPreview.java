@@ -6,12 +6,15 @@ import com.bubie.entity.WorkArea;
 import com.bubie.item.ClipboardItem;
 import com.bubie.job.WorldTargets;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -24,6 +27,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 import javax.annotation.Nullable;
+import java.util.OptionalDouble;
 
 /**
  * Outlines in the world: with a clipboard in hand, the selection (amber), its chest (teal) and home (cream), plus the
@@ -93,8 +97,42 @@ public final class AreaPreview {
             float a = kind >= 0 ? 1.0F : 0.6F;
             for (int i = 0; i < 3; i++) box(pose, lines, new AABB(hovered).inflate(0.04 + i * 0.012), r, g, b, a);
         }
+        // the area being drawn in the 3D view, in the Clipboard's amber
+        WorkArea draft = OrbitCamera.isActive() ? AreaDraft.area() : null;
+        if (draft != null) box(pose, lines, draft.box().inflate(0.02), 0.96F, 0.75F, 0.41F, 1.0F);
+
+        // in the 3D view the box also shows through the ground, so the bottom of a pit can be seen
+        if (OrbitCamera.isActive()) {
+            VertexConsumer through = BUFFERS.getBuffer(SeeThrough.LINES);
+            BubieEntity shown = OrbitCamera.bubie();
+            WorkArea area = draft != null ? draft : shown != null ? shown.getWorkArea() : null;
+            if (area != null) {
+                float r = draft != null ? 0.96F : 0.95F, g = draft != null ? 0.75F : 0.91F, b = draft != null ? 0.41F : 0.84F;
+                box(pose, through, area.box().inflate(0.02), r, g, b, 0.35F);
+            }
+        }
         pose.popPose();
-        BUFFERS.endBatch(RenderType.lines());
+        BUFFERS.endBatch();
+    }
+
+    /** Lines drawn over everything: the same as vanilla's lines, without the depth test and without writing depth. */
+    private static final class SeeThrough extends RenderType {
+        static final RenderType LINES = create("bubie_lines_see_through", DefaultVertexFormat.POSITION_COLOR_NORMAL,
+                VertexFormat.Mode.LINES, 1536, false, false, RenderType.CompositeState.builder()
+                        .setShaderState(RENDERTYPE_LINES_SHADER)
+                        .setLineState(new RenderStateShard.LineStateShard(OptionalDouble.empty()))
+                        .setLayeringState(VIEW_OFFSET_Z_LAYERING)
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .setOutputState(ITEM_ENTITY_TARGET)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .setCullState(NO_CULL)
+                        .setDepthTestState(NO_DEPTH_TEST)
+                        .createCompositeState(false));
+
+        private SeeThrough(String name, VertexFormat format, VertexFormat.Mode mode, int size, boolean crumbling,
+                           boolean sort, Runnable setup, Runnable clear) {
+            super(name, format, mode, size, crumbling, sort, setup, clear);
+        }
     }
 
     private static void box(PoseStack pose, VertexConsumer lines, AABB box, float r, float g, float b, float a) {

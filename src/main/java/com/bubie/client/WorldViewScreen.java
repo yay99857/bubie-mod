@@ -1,7 +1,9 @@
 package com.bubie.client;
 
 import com.bubie.entity.BubieEntity;
+import com.bubie.entity.WorkArea;
 import com.bubie.job.WorldTargets;
+import com.bubie.network.PickAreaPayload;
 import com.bubie.network.PickTargetPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -9,41 +11,54 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
 /**
  * "Show in world": the camera leaves the player's head and orbits the Bubie's area ({@link OrbitCamera}). Dragging
- * turns it, the wheel zooms, a click on a chest or a Bubie Station makes it the Bubie's chest or home, and Esc flies
- * back. Drawn over the live world, in the same CRT viewfinder as the Bubie Cam.
+ * turns it, Ctrl + wheel zooms, a click on a chest or a Bubie Station makes it the Bubie's chest or home, Shift + drag
+ * on the ground draws a new work area ({@link AreaDraft}) whose depth the wheel sets (or the corner's - and +), and Esc
+ * flies back. Drawn over the live world, in the same CRT viewfinder as the Bubie Cam.
  */
 public class WorldViewScreen extends Screen {
-    private static final int ARM = 20, T = 3, M = 6;
+    private static final int ARM = 20, T = 3, M = 6, BTN = 13;
     /** A press that moves less than this (in GUI pixels) is a click, not a drag. */
     private static final double CLICK_SLOP = 3.0;
+    /** A depth change waits this long for the next one before it is sent (the wheel turns many steps at once). */
+    private static final long SEND_DELAY_NS = 300_000_000L;
+
+    private enum Press { NONE, CAMERA, AREA }
 
     private final BubieEntity bubie;
+    private final int maxAreaSide;
     private boolean started;
     private double pressX, pressY, dragged;
-    private boolean pressing;
-    private int mouseX, mouseY;
+    private Press press = Press.NONE;
+    private long sendAt;
+    /** The depth control's buttons, where they were last drawn ({@code minusX < 0}: not shown). */
+    private int minusX = -1, plusX, buttonsY;
 
-    public WorldViewScreen(BubieEntity bubie) {
+    public WorldViewScreen(BubieEntity bubie, int maxAreaSide) {
         super(Component.translatable("bubie.ui.show"));
         this.bubie = bubie;
+        this.maxAreaSide = maxAreaSide;
     }
 
     @Override
     protected void init() {
         if (!started) {
             started = true;
+            AreaDraft.begin(bubie, maxAreaSide);
             OrbitCamera.start(bubie);
         }
     }
 
     @Override
     public void tick() {
+        if (sendAt != 0 && press != Press.AREA && System.nanoTime() >= sendAt) sendArea();
         if (started && !OrbitCamera.isActive() && minecraft != null) minecraft.setScreen(null);
     }
 
@@ -52,15 +67,19 @@ public class WorldViewScreen extends Screen {
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
     }
 
+    private boolean orbiting() {
+        return OrbitCamera.phase() == OrbitCamera.Phase.ORBIT;
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        this.mouseX = mouseX;
-        this.mouseY = mouseY;
-        if (!pressing || dragged < CLICK_SLOP) OrbitCamera.pick(mouseX, mouseY, width, height);
+        if (press != Press.CAMERA || dragged < CLICK_SLOP) OrbitCamera.pick(mouseX, mouseY, width, height);
+        if (press == Press.AREA && OrbitCamera.hovered() != null) AreaDraft.drag(OrbitCamera.hovered());
         super.render(g, mouseX, mouseY, partialTick);
         int w = width, h = height;
         for (int y = 0; y < h; y += 4) g.fill(0, y, w, y + 1, 0x0B000000);
         corners(g, w, h);
+        minusX = -1;
         if (OrbitCamera.phase() == OrbitCamera.Phase.IN) return;
 
         // top left: whose view this is, and its chest and home as the server has them (synced, so a click shows here)
@@ -74,23 +93,79 @@ public class WorldViewScreen extends Screen {
         g.drawString(font, chest, x, y + 11, bubie.getChest() == null ? BubieUi.AMBER_DARK : 0xFF5CBFBF, false);
         g.drawString(font, home, x, y + 21, bubie.getHome() == null ? BubieUi.AMBER_DARK : BubieUi.AMBER_LIGHT, false);
 
-        // next to the cursor: what a click would do
-        if (OrbitCamera.phase() == OrbitCamera.Phase.ORBIT && OrbitCamera.hovered() != null && OrbitCamera.hoveredKind() >= 0
-                && (!pressing || dragged < CLICK_SLOP)) {
-            Component tip = !OrbitCamera.inReach() ? Component.translatable("bubie.ui.view.too_far")
+        drawAreaPanel(g, mouseX, mouseY);
+
+        // next to the cursor: the size of the area being drawn, or what a click would do
+        Component tip = null;
+        int tipColor = BubieUi.AMBER_LIGHT;
+        WorkArea draft = AreaDraft.area();
+        if (press == Press.AREA && draft != null) {
+            AreaDraft.Vertical v = AreaDraft.vertical();
+            tip = v.editable()
+                    ? Component.translatable("bubie.ui.view.drag", draft.sizeX(), draft.sizeZ(), Component.translatable(v.key()), v.value())
+                    : Component.literal(draft.sizeX() + " × " + draft.sizeZ());
+        } else if (orbiting() && press != Press.CAMERA && OrbitCamera.hovered() != null && OrbitCamera.hoveredKind() >= 0) {
+            boolean near = OrbitCamera.inReach();
+            tip = !near ? Component.translatable("bubie.ui.view.too_far")
                     : Component.translatable(OrbitCamera.hoveredKind() == WorldTargets.HOME ? "bubie.ui.view.pick_home" : "bubie.ui.view.pick_chest");
+            if (!near) tipColor = BubieUi.RED;
+        }
+        if (tip != null) {
             int tw = font.width(tip);
             int tx = Math.min(mouseX + 12, w - tw - 6), ty = Math.max(mouseY - 14, 4);
             g.fill(tx - 4, ty - 2, tx + tw + 4, ty + 10, 0xCC1B181E);
-            g.drawString(font, tip, tx, ty, OrbitCamera.inReach() ? BubieUi.AMBER_LIGHT : BubieUi.RED, false);
+            g.drawString(font, tip, tx, ty, tipColor, false);
         }
 
         // bottom: how it works
-        Component hint = Component.translatable("bubie.ui.view.hint");
-        int hw = font.width(hint);
-        int hx = (w - hw) / 2, hy = h - M - 14;
-        g.fill(hx - 5, hy - 2, hx + hw + 5, hy + 10, 0x881B181E);
-        g.drawString(font, hint, hx, hy, BubieUi.AMBER_LIGHT, false);
+        Component hint = Component.translatable(AreaDraft.drawable(bubie.getJob()) ? "bubie.ui.view.hint_area" : "bubie.ui.view.hint");
+        List<FormattedCharSequence> rows = font.split(hint, Math.max(120, w - 2 * (M + ARM + 150)));
+        int hy = h - M - 4 - rows.size() * 10;
+        for (FormattedCharSequence row : rows) {
+            int hw = font.width(row), hx = (w - hw) / 2;
+            g.fill(hx - 5, hy - 2, hx + hw + 5, hy + 9, 0x881B181E);
+            g.drawString(font, row, hx, hy, BubieUi.AMBER_LIGHT, false);
+            hy += 10;
+        }
+    }
+
+    /**
+     * Bottom right, once there is an area to change: its size and the depth (or height) with − and + buttons. A pit
+     * job's depth is the one thing a rectangle on the ground can't show, so it gets its own control.
+     */
+    private void drawAreaPanel(GuiGraphics g, int mouseX, int mouseY) {
+        WorkArea draft = AreaDraft.area();
+        if (draft == null) return;
+        AreaDraft.Vertical v = AreaDraft.vertical();
+        int pw = 128, ph = v.editable() ? 42 : 22;
+        int px = width - M - 8 - pw, py = height - M - 30 - ph;
+        g.fill(px, py, px + pw, py + ph, 0xCC1B181E);
+        g.fill(px, py, px + pw, py + 1, BubieUi.AMBER_DARK);
+        Component size = Component.translatable("bubie.ui.view.size", draft.sizeX() + "×" + draft.sizeY() + "×" + draft.sizeZ());
+        g.drawString(font, size, px + 6, py + 6, BubieUi.AMBER_LIGHT, false);
+        if (!v.editable()) return;
+
+        int ry = py + 22;
+        g.drawString(font, Component.translatable(v.key()), px + 6, ry + 3, BubieUi.AMBER, false);
+        minusX = px + pw - 6 - BTN * 2 - 26;
+        plusX = px + pw - 6 - BTN;
+        buttonsY = ry;
+        smallButton(g, minusX, ry, "−", mouseX, mouseY);
+        smallButton(g, plusX, ry, "+", mouseX, mouseY);
+        String value = String.valueOf(v.value());
+        int vx = minusX + BTN + (plusX - minusX - BTN - font.width(value)) / 2;
+        g.drawString(font, value, vx, ry + 3, BubieUi.AMBER_LIGHT, false);
+    }
+
+    private void smallButton(GuiGraphics g, int x, int y, String label, int mouseX, int mouseY) {
+        boolean hover = over(mouseX, mouseY, x, y);
+        g.fill(x, y, x + BTN, y + BTN, hover ? BubieUi.AMBER : BubieUi.SCREEN_DEEP);
+        g.fill(x, y, x + BTN, y + 1, BubieUi.AMBER_DARK);
+        g.drawString(font, label, x + (BTN - font.width(label)) / 2 + 1, y + 3, hover ? BubieUi.SCREEN_DEEP : BubieUi.AMBER_LIGHT, false);
+    }
+
+    private static boolean over(double mx, double my, int x, int y) {
+        return mx >= x && mx < x + BTN && my >= y && my < y + BTN;
     }
 
     private static Component place(String key, @Nullable BlockPos pos) {
@@ -110,47 +185,99 @@ public class WorldViewScreen extends Screen {
         g.fill(w - M - T, h - M - ARM, w - M, h - M, c);
     }
 
+    // ---------------------------------------------------------------- input
+
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (button == 0) {
-            pressing = true;
-            pressX = mx;
-            pressY = my;
-            dragged = 0;
+        if (button != 0) return super.mouseClicked(mx, my, button);
+        if (minusX >= 0 && over(mx, my, minusX, buttonsY)) {
+            changeDepth(-1);
             return true;
         }
-        return super.mouseClicked(mx, my, button);
+        if (minusX >= 0 && over(mx, my, plusX, buttonsY)) {
+            changeDepth(1);
+            return true;
+        }
+        pressX = mx;
+        pressY = my;
+        dragged = 0;
+        BlockPos at = OrbitCamera.hovered();
+        if (hasShiftDown() && orbiting() && at != null && AreaDraft.drawable(bubie.getJob())) {
+            press = Press.AREA;
+            sendAt = 0;
+            OrbitCamera.hold();
+            AreaDraft.press(at);
+        } else {
+            press = Press.CAMERA;
+        }
+        return true;
     }
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
-        if (button == 0 && pressing) {
-            dragged = Math.max(dragged, Math.hypot(mx - pressX, my - pressY));
-            if (dragged >= CLICK_SLOP) OrbitCamera.rotate(dx, dy);
-            return true;
+        if (button != 0 || press == Press.NONE) return super.mouseDragged(mx, my, button, dx, dy);
+        dragged = Math.max(dragged, Math.hypot(mx - pressX, my - pressY));
+        if (press == Press.CAMERA && dragged >= CLICK_SLOP) OrbitCamera.rotate(dx, dy);
+        if (press == Press.AREA) {
+            OrbitCamera.pick(mx, my, width, height);
+            if (OrbitCamera.hovered() != null) AreaDraft.drag(OrbitCamera.hovered());
         }
-        return super.mouseDragged(mx, my, button, dx, dy);
+        return true;
     }
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
-        if (button == 0 && pressing) {
-            pressing = false;
-            if (dragged < CLICK_SLOP) choose();
-            return true;
+        if (button != 0 || press == Press.NONE) return super.mouseReleased(mx, my, button);
+        Press was = press;
+        press = Press.NONE;
+        if (was == Press.AREA) {
+            AreaDraft.release();
+            sendArea();
+        } else if (dragged < CLICK_SLOP) {
+            choose();
         }
-        return super.mouseReleased(mx, my, button);
+        return true;
     }
 
+    /**
+     * The wheel sets the depth (or height) of the area, whenever there is one whose depth can change; Ctrl + wheel
+     * zooms. Without such an area the plain wheel zooms too.
+     */
     @Override
     public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
-        OrbitCamera.zoom(scrollY);
+        double amount = scrollY != 0 ? scrollY : scrollX;
+        if (!hasControlDown() && AreaDraft.exists() && AreaDraft.vertical().editable()) {
+            changeDepth(amount > 0 ? 1 : amount < 0 ? -1 : 0);
+        } else {
+            OrbitCamera.zoom(amount);
+        }
         return true;
+    }
+
+    private void changeDepth(int delta) {
+        if (delta == 0 || !AreaDraft.step(delta)) return;
+        OrbitCamera.hold();
+        // while drawing, letting go of the button sends it; otherwise it goes once the wheel rests
+        if (press != Press.AREA) sendAt = System.nanoTime() + SEND_DELAY_NS;
+        if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.6F, 0.4F));
+    }
+
+    /** The drawn area goes to the server, which checks it again; the Bubie's outline follows once it is taken. */
+    private void sendArea() {
+        sendAt = 0;
+        WorkArea area = AreaDraft.area();
+        if (area == null || minecraft == null) return;
+        if (!OrbitCamera.inReach()) {
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6F));
+            return;
+        }
+        PacketDistributor.sendToServer(new PickAreaPayload(bubie.getId(), area.min(), area.max()));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
     }
 
     /** A click on a chest or a Station: the server checks it again and the card above shows the result. */
     private void choose() {
-        if (minecraft == null || OrbitCamera.phase() != OrbitCamera.Phase.ORBIT) return;
+        if (minecraft == null || !orbiting()) return;
         BlockPos at = OrbitCamera.hovered();
         int kind = OrbitCamera.hoveredKind();
         if (at == null || kind < 0) return;
@@ -165,13 +292,16 @@ public class WorldViewScreen extends Screen {
     /** Esc flies back to the player's eyes first; the screen closes itself when the camera is home. */
     @Override
     public void onClose() {
+        if (sendAt != 0) sendArea();
         OrbitCamera.leave();
         if (!OrbitCamera.isActive() && minecraft != null) minecraft.setScreen(null);
     }
 
     @Override
     public void removed() {
+        if (sendAt != 0) sendArea();
         OrbitCamera.stop();
+        AreaDraft.end();
         super.removed();
     }
 

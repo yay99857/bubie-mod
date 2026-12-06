@@ -299,7 +299,7 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
             return;
         }
         minecraft.player.closeContainer();
-        minecraft.setScreen(new WorldViewScreen(bubie));
+        minecraft.setScreen(new WorldViewScreen(bubie, maxAreaSide()));
     }
 
     /** Shows the work area in the world for ten seconds. */

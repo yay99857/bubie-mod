@@ -2,6 +2,8 @@ package com.bubie.gametest;
 
 import com.bubie.Bubie;
 import com.bubie.entity.BubieEntity;
+import com.bubie.entity.Mode;
+import com.bubie.entity.WorkArea;
 import com.bubie.job.WorldTargets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -15,7 +17,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.UUID;
 
 /**
- * Picking a chest or a Station by clicking it in the 3D "Show in world" view: the server side ({@link WorldTargets}),
+ * Picking a chest, a Station or a work area in the 3D "Show in world" view: the server side ({@link WorldTargets}),
  * with the same rules as the Clipboard and the menu.
  */
 @GameTestHolder(Bubie.MOD_ID)
@@ -103,6 +105,47 @@ public class WorldViewGameTests {
         WorldTargets.Result result = WorldTargets.apply(owner, bubie, WorldTargets.CHEST, helper.absolutePos(CHEST));
         helper.assertTrue(result == WorldTargets.Result.NOT_ALLOWED, "the same 12 blocks as the menu, got " + result);
         helper.assertTrue(bubie.getChest() == null, "no chest was set, got " + bubie.getChest());
+        helper.succeed();
+    }
+
+    /** Shift + drag and its depth: the box goes to the Bubie, which starts working there. */
+    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    public static void worldViewDrawsAQuarryArea(GameTestHelper helper) {
+        BubieEntity bubie = bubie(helper);
+        ServerPlayer owner = player(helper, bubie, true, 2);
+        // drawn upward from the test floor: the depth below a test structure may be under the world's bottom
+        BlockPos a = helper.absolutePos(new BlockPos(2, 1, 2)), b = helper.absolutePos(new BlockPos(9, 17, 6));
+        WorldTargets.Result result = WorldTargets.applyArea(owner, bubie, a, b);
+        helper.assertTrue(result == WorldTargets.Result.AREA_SET, "the area is taken, got " + result);
+        WorkArea area = bubie.getMarkedArea();
+        helper.assertTrue(area != null && area.equals(WorkArea.of(a, b)), "with its depth, got " + area);
+        helper.assertTrue(area.sizeY() == 17, "17 blocks tall, got " + area.sizeY());
+        helper.assertTrue(bubie.getMode() == Mode.WORK, "and it goes to work, got " + bubie.getMode());
+        helper.succeed();
+    }
+
+    /** Deeper than the largest side allowed (no Range Chip) is refused, and the old area stays. */
+    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    public static void worldViewRefusesAnAreaTooDeep(GameTestHelper helper) {
+        BubieEntity bubie = bubie(helper);
+        ServerPlayer owner = player(helper, bubie, true, 2);
+        int deeper = bubie.maxAreaSide() + 1;
+        BlockPos a = helper.absolutePos(new BlockPos(2, 1, 2)), b = helper.absolutePos(new BlockPos(6, deeper, 6));
+        WorldTargets.Result result = WorldTargets.applyArea(owner, bubie, a, b);
+        helper.assertTrue(result == WorldTargets.Result.TOO_BIG, deeper + " blocks deep is too big, got " + result);
+        helper.assertTrue(bubie.getMarkedArea() == null, "no area was set, got " + bubie.getMarkedArea());
+        helper.succeed();
+    }
+
+    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    public static void worldViewRefusesAStrangersArea(GameTestHelper helper) {
+        BubieEntity bubie = bubie(helper);
+        player(helper, bubie, true, 2);
+        ServerPlayer stranger = player(helper, bubie, false, 2);
+        WorldTargets.Result result = WorldTargets.applyArea(stranger, bubie,
+                helper.absolutePos(new BlockPos(2, 1, 2)), helper.absolutePos(new BlockPos(6, 3, 6)));
+        helper.assertTrue(result == WorldTargets.Result.NOT_ALLOWED, "someone else's Bubie takes no area, got " + result);
+        helper.assertTrue(bubie.getMarkedArea() == null, "no area was set, got " + bubie.getMarkedArea());
         helper.succeed();
     }
 }

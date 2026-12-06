@@ -207,6 +207,11 @@ public final class OrbitCamera {
         userMoved = true;
     }
 
+    /** Stops the slow turn, so the ground stays put under the mouse (while an area is being drawn). */
+    public static void hold() {
+        userMoved = true;
+    }
+
     public static void zoom(double scroll) {
         if (phase != Phase.ORBIT && phase != Phase.OUT) return;
         radius = (float) Mth.clamp(radius * (1.0 - scroll * 0.1), 4.0, maxRadius);
