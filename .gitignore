@@ -19,3 +19,6 @@ bin/
 run-shots.log
 run-client.log
 runs/
+
+# Private docs (repo yay99857/bubie-private)
+docs/private/

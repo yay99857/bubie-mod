@@ -76,8 +76,7 @@ chunks, `advancedJobsNeedChip` e outras). Cliente: `config/bubie-client.toml`.
 | `tools/prepare-pack-test.sh` e `./gradlew runPackGameTest` | Os mesmos testes com os mods do Bubie Pack |
 | `python tools/gen_textures.py` | Gera as texturas |
 
-O plano original está em [docs/PLANO.md](docs/PLANO.md) e a estratégia de releases em
-[docs/RELEASE-STRATEGY.md](docs/RELEASE-STRATEGY.md).
+Instruções para agentes de IA (Claude, DeepSeek, Antigravity e outros): [AGENTS.md](AGENTS.md).
 
 ## Licença
 [MIT](LICENSE).
