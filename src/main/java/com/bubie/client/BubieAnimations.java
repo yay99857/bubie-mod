@@ -50,20 +50,25 @@ public final class BubieAnimations {
         // ------------------------------------------------------------ CELEBRATE: two hops, arms up
         {
             var b = AnimationDefinition.Builder.withLength(1.3F);
+            // a crouch before each hop and a squash on each landing: the upper body sinks into the legs, then the
+            // whole body leaves the ground together
             for (String bone : BODY) {
-                b.addAnimation(bone, pos(lin(0, 0, 0, 0), lin(0.15F, 0, 3.2F, 0), lin(0.36F, 0, 0, 0),
-                        lin(0.55F, 0, 2.4F, 0), lin(0.75F, 0, 0, 0), lin(1.3F, 0, 0, 0)));
+                boolean leg = bone.endsWith("_leg");
+                float crouch = leg ? 0 : -1.3F, squash = leg ? 0 : -0.9F;
+                b.addAnimation(bone, pos(lin(0, 0, 0, 0), lin(0.1F, 0, crouch, 0), lin(0.24F, 0, 3.4F, 0),
+                        lin(0.4F, 0, 0, 0), lin(0.46F, 0, squash, 0), lin(0.6F, 0, 2.6F, 0), lin(0.76F, 0, 0, 0),
+                        lin(0.84F, 0, squash, 0), lin(0.96F, 0, 0, 0), lin(1.3F, 0, 0, 0)));
             }
-            b.addAnimation("right_arm", rot(k(0, 0, 0, 0), k(0.12F, -20, 0, 120), k(0.3F, -20, 0, 100), k(0.45F, -20, 0, 125),
+            b.addAnimation("right_arm", rot(k(0, 0, 0, 0), k(0.1F, 10, 0, 20), k(0.2F, -20, 0, 120), k(0.3F, -20, 0, 100), k(0.45F, -20, 0, 125),
                     k(0.6F, -20, 0, 100), k(0.8F, -20, 0, 125), k(1.0F, -20, 0, 115), k(1.3F, 0, 0, 0)));
-            b.addAnimation("left_arm", rot(k(0, 0, 0, 0), k(0.12F, -20, 0, -120), k(0.3F, -20, 0, -100), k(0.45F, -20, 0, -125),
+            b.addAnimation("left_arm", rot(k(0, 0, 0, 0), k(0.1F, 10, 0, -20), k(0.2F, -20, 0, -120), k(0.3F, -20, 0, -100), k(0.45F, -20, 0, -125),
                     k(0.6F, -20, 0, -100), k(0.8F, -20, 0, -125), k(1.0F, -20, 0, -115), k(1.3F, 0, 0, 0)));
             b.addAnimation("head", rot(k(0, 0, 0, 0), k(0.15F, -14, 0, 0), k(0.55F, -10, 0, 8), k(0.9F, -8, 0, -8),
                     k(1.3F, 0, 0, 0)));
-            b.addAnimation("right_leg", rot(k(0, 0, 0, 0), k(0.15F, -28, 0, 0), k(0.36F, 0, 0, 0), k(0.55F, -22, 0, 0),
-                    k(0.75F, 0, 0, 0), k(1.3F, 0, 0, 0)));
-            b.addAnimation("left_leg", rot(k(0, 0, 0, 0), k(0.15F, -28, 0, 0), k(0.36F, 0, 0, 0), k(0.55F, -22, 0, 0),
-                    k(0.75F, 0, 0, 0), k(1.3F, 0, 0, 0)));
+            b.addAnimation("right_leg", rot(k(0, 0, 0, 0), k(0.1F, 0, 0, 0), k(0.24F, -28, 0, 0), k(0.4F, 0, 0, 0),
+                    k(0.6F, -22, 0, 0), k(0.76F, 0, 0, 0), k(1.3F, 0, 0, 0)));
+            b.addAnimation("left_leg", rot(k(0, 0, 0, 0), k(0.1F, 0, 0, 0), k(0.24F, -28, 0, 0), k(0.4F, 0, 0, 0),
+                    k(0.6F, -22, 0, 0), k(0.76F, 0, 0, 0), k(1.3F, 0, 0, 0)));
             ALL.put(Gesture.CELEBRATE, b.build());
         }
         // ------------------------------------------------------------ SHRUG: shoulders up, head tilted

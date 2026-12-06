@@ -392,13 +392,15 @@ public final class ShotDirector {
         for (int i = 0; i < SWING_JOBS.length; i++) {
             int dx = i * 3;
             String name = "swing_" + SWING_JOBS[i].name().toLowerCase();
-            add(5, () -> server(p -> sideUp(p, dx, 5)));
+            // first swing from the front (how you see it working), then from its right side
+            add(5, () -> server(p -> closeUp(p, dx, 5)));
             add(30, () -> server(p -> {
                 BubieEntity b = bubieAt(p, dx, 5);
                 if (b != null) b.swing(InteractionHand.MAIN_HAND);
             }));
             frames(name, 7, 2);
-            add(1, () -> server(p -> {
+            add(5, () -> server(p -> sideUp(p, dx, 5)));
+            add(20, () -> server(p -> {
                 BubieEntity b = bubieAt(p, dx, 5);
                 if (b != null) b.swing(InteractionHand.MAIN_HAND);
             }));

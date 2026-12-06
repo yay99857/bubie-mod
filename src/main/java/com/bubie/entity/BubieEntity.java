@@ -409,6 +409,14 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         if (level().isClientSide) return;
         lastGestureTick = tickCount;
         level().broadcastEntityEvent(this, g.event());
+        // the screen goes with the body: ^^ when celebrating, 404 on a shrug, eyes shut for a good stretch
+        switch (g) {
+            case CELEBRATE -> showMood(Face.HAPPY, g.ticks);
+            case SHRUG -> showMood(Face.ERROR, g.ticks);
+            case STRETCH -> showMood(Face.SLEEP, g.ticks);
+            default -> {
+            }
+        }
     }
 
     /**
@@ -469,6 +477,68 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     }
 
     private static final int[] CRT_ON = {0, 1, 2, 3, 4, 5, 6};
+
+    // ---------------------------------------------------------------- gesture sounds and particles (client only)
+
+    /** Powering on: three rising beeps as the picture opens, and sparks at the flash. */
+    private void bootEffects() {
+        if (gesture != Gesture.BOOT) return;
+        int t = tickCount - gestureStart;
+        if (t == 10 || t == 13 || t == 16) beep(t == 10 ? 0.9F : t == 13 ? 1.2F : 1.6F);
+        if (t == 20) {
+            for (int i = 0; i < 8; i++) {
+                level().addParticle(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+                        getX() + (random.nextDouble() - 0.5) * 0.8, getY() + 0.75 + random.nextDouble() * 0.3,
+                        getZ() + (random.nextDouble() - 0.5) * 0.8, 0, 0.05, 0);
+            }
+        }
+    }
+
+    private void beep(float pitch) {
+        level().playLocalSound(getX(), getY() + 0.7, getZ(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.NEUTRAL,
+                0.5F, pitch, false);
+    }
+
+    /** Powering down: a falling "piu" with the picture, a wisp of smoke once it is dark. */
+    @Override
+    protected void tickDeath() {
+        super.tickDeath();
+        if (!level().isClientSide) return;
+        if (deathTime == 1 || deathTime == 4 || deathTime == 7) beep(deathTime == 1 ? 1.4F : deathTime == 4 ? 1.0F : 0.6F);
+        if (deathTime == 14) {
+            level().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE, getX(), getY() + 1.0, getZ(), 0, 0.03, 0);
+        }
+    }
+
+    /** The moment of each job's swing where something flies: wood chips off the axe, dirt off the shovel. */
+    private void swingEffects() {
+        if (!swinging) return;
+        JobType job = getJob();
+        int at = job == JobType.LUMBERJACK ? 6 : job == JobType.DIGGER ? 7 : -1;
+        if (at < 0 || swingTime != at) return;
+        Direction facing = getDirection();
+        BlockPos front = blockPosition().relative(facing);
+        net.minecraft.world.level.block.state.BlockState state;
+        if (job == JobType.LUMBERJACK) {
+            state = level().getBlockState(front.above());
+            if (!state.is(net.minecraft.tags.BlockTags.LOGS)) state = level().getBlockState(front);
+            if (!state.is(net.minecraft.tags.BlockTags.LOGS)) state = net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState();
+        } else {
+            state = level().getBlockState(front.below());
+            if (state.isAir()) state = level().getBlockState(blockPosition().below());
+            if (state.isAir()) return;
+        }
+        var particle = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, state);
+        double fx = getX() + facing.getStepX() * 0.5, fz = getZ() + facing.getStepZ() * 0.5;
+        for (int i = 0; i < 6; i++) {
+            // chips fly out from the blade; dirt is tossed back over the right shoulder
+            double up = job == JobType.DIGGER ? 0.35 : 0.15;
+            double back = job == JobType.DIGGER ? -0.25 : 0.1;
+            level().addParticle(particle, fx, getY() + (job == JobType.DIGGER ? 0.3 : 0.6), fz,
+                    facing.getStepX() * back + (random.nextDouble() - 0.5) * 0.2, up + random.nextDouble() * 0.1,
+                    facing.getStepZ() * back + (random.nextDouble() - 0.5) * 0.2);
+        }
+    }
     private static final int[] CRT_OFF = {6, 5, 4, 3, 2, 1, 0};
 
     /** Server, once a second: now and then an idle Bubie looks around. */
@@ -987,6 +1057,8 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
                 bootSeen = true;
                 startGestureLocally(Gesture.BOOT);
             }
+            bootEffects();
+            swingEffects();
             if (gesture != null && tickCount - gestureStart > gesture.ticks) {
                 gestureStates[gesture.ordinal()].stop();
                 gesture = null;

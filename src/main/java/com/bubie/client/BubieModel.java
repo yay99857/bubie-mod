@@ -106,7 +106,11 @@ public class BubieModel extends HierarchicalModel<BubieEntity> implements ArmedM
             leftArm.xRot = -0.35F;
         }
 
-        if (face == Face.SLEEP) {
+        boolean gesturing = false;
+        for (Gesture g : Gesture.values()) gesturing |= bubie.gestureState(g).isStarted();
+        if (gesturing) {
+            // the gesture poses the body; the face alone follows its mood (no wave or droop on top)
+        } else if (face == Face.SLEEP) {
             head.xRot = 0.3F;
             head.y += 0.4F;
         } else if (face == Face.HAPPY) {
@@ -158,19 +162,26 @@ public class BubieModel extends HierarchicalModel<BubieEntity> implements ArmedM
         switch (job) {
             case LUMBERJACK -> {
                 // two hands on the axe: up over the head, then a hard chop
-                float arms = curve(a, 0.0F, 0.0F, 0.35F, -2.8F, 0.55F, -0.5F, 1.0F, -0.2F);
+                // a diagonal chop: wound up over the right shoulder (visible beside the head), down across the body
+                float arms = curve(a, 0.0F, 0.0F, 0.35F, -2.6F, 0.55F, -0.5F, 1.0F, -0.2F);
+                float side = curve(a, 0.0F, 0.0F, 0.35F, 0.75F, 0.55F, -0.3F, 1.0F, 0.0F);
                 rightArm.xRot = arms;
                 leftArm.xRot = arms;
-                rightArm.zRot = -0.25F;
-                leftArm.zRot = 0.25F;
+                rightArm.zRot = side;
+                leftArm.zRot = side * 0.6F + 0.2F;
+                float twist = curve(a, 0.0F, 0.0F, 0.35F, -0.35F, 0.55F, 0.25F, 1.0F, 0.0F);
+                torso.yRot = twist;
+                head.yRot += twist * 0.5F;
                 torso.xRot = curve(a, 0.0F, 0.0F, 0.35F, -0.12F, 0.55F, 0.28F, 1.0F, 0.0F);
                 head.xRot += curve(a, 0.0F, 0.0F, 0.35F, -0.15F, 0.55F, 0.25F, 1.0F, 0.0F);
             }
             case MINER, QUARRY -> {
                 // a quick, short peck with the pickaxe
-                rightArm.xRot = curve(a, 0.0F, -0.35F, 0.3F, -2.3F, 0.5F, -0.8F, 1.0F, -0.35F);
+                rightArm.xRot = curve(a, 0.0F, -0.35F, 0.3F, -2.0F, 0.5F, -0.8F, 1.0F, -0.35F);
+                rightArm.zRot = curve(a, 0.0F, 0.08F, 0.3F, 1.0F, 0.5F, 0.15F, 1.0F, 0.08F); // out to the side
                 rightArm.yRot = -0.15F;
-                torso.yRot = curve(a, 0.0F, 0.0F, 0.3F, -0.12F, 0.5F, 0.12F, 1.0F, 0.0F);
+                torso.yRot = curve(a, 0.0F, 0.0F, 0.3F, -0.25F, 0.5F, 0.15F, 1.0F, 0.0F);
+                head.yRot += curve(a, 0.0F, 0.0F, 0.3F, -0.12F, 0.5F, 0.08F, 1.0F, 0.0F);
                 torso.xRot = curve(a, 0.0F, 0.0F, 0.5F, 0.15F, 1.0F, 0.0F);
             }
             case DIGGER -> {
@@ -178,6 +189,11 @@ public class BubieModel extends HierarchicalModel<BubieEntity> implements ArmedM
                 float arms = curve(a, 0.0F, 0.0F, 0.4F, -0.5F, 0.7F, -1.8F, 1.0F, 0.0F);
                 rightArm.xRot = arms;
                 leftArm.xRot = arms * 0.8F;
+                // the toss goes over the right shoulder, turning the body with it
+                rightArm.zRot = curve(a, 0.0F, 0.08F, 0.4F, 0.0F, 0.7F, 0.6F, 1.0F, 0.08F);
+                float twist = curve(a, 0.0F, 0.0F, 0.4F, 0.2F, 0.7F, -0.3F, 1.0F, 0.0F);
+                torso.yRot = twist;
+                head.yRot += twist * 0.5F;
                 torso.xRot = curve(a, 0.0F, 0.0F, 0.4F, 0.4F, 0.7F, -0.15F, 1.0F, 0.0F);
                 head.xRot += curve(a, 0.0F, 0.0F, 0.4F, 0.3F, 0.7F, -0.2F, 1.0F, 0.0F);
             }
