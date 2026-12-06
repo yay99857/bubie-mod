@@ -233,6 +233,8 @@
   "bubie.job.rancher": "Ganadero",
   "bubie.job.rancher.desc": "Cuida de los animales de su área: esquila ovejas, ordeña vacas y vacas mooshroom, alimenta parejas para que críen (máximo 12 animales) y recoge lo que sueltan. Guarda tijeras, cubos, cuencos y comida.",
   "bubie.look.job_hat": "Sombrero del oficio",
+  "bubie.look.job_hat.tip_outfit": "Usa el sombrero del oficio en lugar del de la ropa.",
+  "bubie.look.job_hat.tip_no_job": "Aparece cuando tenga un oficio con sombrero.",
   "bubie.job.dummy": "Muñeco",
   "bubie.job.dummy.desc": "Muñeco de entrenamiento: se queda quieto y aguanta cada golpe, también los tuyos, sin perder vida. Muestra el daño de cada golpe.",
   "bubie.status.training": "Muñeco de entrenamiento. ¡Pégale!",

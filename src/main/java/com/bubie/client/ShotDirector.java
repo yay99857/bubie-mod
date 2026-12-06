@@ -266,7 +266,25 @@ public final class ShotDirector {
         BubieEntity dummy = spawn(p, 0, 6, 0);
         dummy.setJob(JobType.DUMMY);
         dummy.setMode(Mode.WORK);
+        // outfits with the job hat over their own hat, and one outfit keeping its own for comparison
+        for (int i = 0; i < OUTFIT_HATS.length; i++) {
+            BubieEntity b = spawn(p, i * 2, 3, 0);
+            b.setJob(OUTFIT_HATS[i].job());
+            b.setMode(Mode.STAY);
+            b.setNoAi(true);
+            com.bubie.entity.Look look = new com.bubie.entity.Look(0, 0, 0, 0, 0).withOutfit(OUTFIT_HATS[i].outfit());
+            b.setLook(look.withShowsJobHat(OUTFIT_HATS[i].over()));
+        }
     }
+
+    private record OutfitHat(com.bubie.entity.Outfit outfit, JobType job, boolean over) {
+    }
+
+    private static final OutfitHat[] OUTFIT_HATS = {
+            new OutfitHat(com.bubie.entity.Outfit.MAID, JobType.FARMER, true),
+            new OutfitHat(com.bubie.entity.Outfit.SANTA, JobType.MINER, true),
+            new OutfitHat(com.bubie.entity.Outfit.ELF, JobType.LUMBERJACK, true),
+            new OutfitHat(com.bubie.entity.Outfit.MAID, JobType.COURIER, false)};
 
     private static BubieEntity bubieAt(ServerPlayer p, int x, int z) {
         return p.serverLevel().getEntitiesOfClass(BubieEntity.class, new AABB(at(x, 0, z)).inflate(0.8)).stream().findFirst().orElse(null);
@@ -291,6 +309,27 @@ public final class ShotDirector {
         add(5, () -> server(p -> look(p, cx + 4.5 + 0.9, g + 0.55, cz + 2.3, cx + 4.5, g + 0.7, cz + 0.5)));
         add(40, () -> shot("hat_miner_night"));
         add(5, () -> server(p -> cmd(p, "time set 6000")));
+        // outfits wearing the job hat, then the editor's hat toggle with the Maid + straw hat
+        double outfitMid = (OUTFIT_HATS.length - 1) + 0.5;
+        add(5, () -> server(p -> look(p, cx + outfitMid, g + 1.0, cz + 8.0, cx + outfitMid, g + 0.6, cz + 3.5)));
+        add(40, () -> shot("hats_outfits"));
+        add(5, () -> mc.options.hideGui = false);
+        add(10, () -> {
+            if (mc.level == null) return;
+            mc.level.getEntitiesOfClass(BubieEntity.class, new AABB(at(0, 0, 3)).inflate(0.8)).stream().findFirst()
+                    .ifPresent(b -> {
+                        LookScreen editor = new LookScreen(null, b);
+                        mc.setScreen(editor);
+                        editor.selectTab(1);
+                    });
+        });
+        add(60, () -> shot("editor_hat_over_outfit"));
+        add(10, () -> {
+            if (mc.screen instanceof LookScreen editor) editor.setLook(new com.bubie.entity.Look(0, 0, 0, 0, 0));
+        });
+        add(40, () -> shot("editor_hat_hoodie"));
+        add(5, () -> mc.setScreen(null));
+        add(5, () -> mc.options.hideGui = true);
         // a few hits on the Dummy, then its log in the Job tab
         add(5, () -> mc.options.hideGui = false);
         add(5, () -> server(p -> {

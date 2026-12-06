@@ -233,6 +233,8 @@
   "bubie.job.rancher": "Rancher",
   "bubie.job.rancher.desc": "Cares for the animals of its area: shears sheep, milks cows and mooshrooms, feeds pairs so they breed (no more than 12 animals) and collects the drops. Keeps shears, buckets, bowls and feed.",
   "bubie.look.job_hat": "Profession hat",
+  "bubie.look.job_hat.tip_outfit": "Wears the hat of its job in place of the outfit's hat.",
+  "bubie.look.job_hat.tip_no_job": "Shows once it has a job with a hat.",
   "bubie.job.dummy": "Dummy",
   "bubie.job.dummy.desc": "A training dummy: stands still and takes every hit, yours too, without losing health. Shows the damage of each hit.",
   "bubie.status.training": "Training dummy. Hit it!",

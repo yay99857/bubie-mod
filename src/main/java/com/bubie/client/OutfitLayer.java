@@ -18,8 +18,9 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Draws the 3D pieces of the worn outfit, or with no outfit on, the hat of the Bubie's job. The empty head/torso of
  * those models copy the pose of the animated Bubie model, so hats sit on the monitor and collars on the body through
- * every pose, and the face screen below is never covered. A chosen outfit always wins over the job hat (the two would
- * clip), and the look editor can turn the job hat off.
+ * every pose, and the face screen below is never covered. An outfit wears its own hat unless the look editor puts the
+ * job hat over it (then the outfit's head pieces are hidden, the two would clip, and its body stays); in the bare
+ * hoodie the job hat shows unless turned off.
  */
 public class OutfitLayer extends RenderLayer<BubieEntity, BubieModel> {
     /** Every profession hat lives in this one atlas (tools/gen_textures.py). */
@@ -39,16 +40,17 @@ public class OutfitLayer extends RenderLayer<BubieEntity, BubieModel> {
         if (bubie.isInvisible()) return;
         Look look = bubie.getLook();
         Outfit outfit = look.outfitType();
+        JobType job = bubie.getJob();
+        // a job without a hat never leaves the head bare: the outfit keeps its own hat then
+        boolean jobHat = look.showsJobHat() && BubieJobHatModel.hasHat(job);
         if (outfit != Outfit.NONE) {
-            model.setup(bubie, limbSwingAmount, ageInTicks);
+            model.setup(bubie, limbSwingAmount, ageInTicks, jobHat);
             model.head().copyFrom(getParentModel().head());
             model.torso().copyFrom(getParentModel().torso());
             model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(outfit.texture3d())),
                     light, OverlayTexture.NO_OVERLAY);
-            return;
         }
-        JobType job = bubie.getJob();
-        if (look.hideJobHat() || !BubieJobHatModel.hasHat(job)) return;
+        if (!jobHat) return;
         hats.setup(job);
         hats.head().copyFrom(getParentModel().head());
         // the hat flashes red with the Bubie when it is hit (a Dummy is hit a lot)

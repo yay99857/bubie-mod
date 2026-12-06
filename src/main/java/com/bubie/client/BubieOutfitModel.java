@@ -101,19 +101,22 @@ public class BubieOutfitModel extends HierarchicalModel<BubieEntity> {
 
     @Override
     public void setupAnim(BubieEntity bubie, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-        setup(bubie, limbSwingAmount, ageInTicks);
+        setup(bubie, limbSwingAmount, ageInTicks, false);
     }
 
 
 
-    /** Resets the pieces, shows the group of the worn outfit and gives the pompom/bell a gentle swing. */
-    public void setup(BubieEntity bubie, float limbSwingAmount, float ageInTicks) {
+    /**
+     * Resets the pieces, shows the group of the worn outfit and gives the pompom/bell a gentle swing. With
+     * {@code bareHead} the outfit's head pieces stay hidden, so a job hat can sit there instead; its body pieces stay.
+     */
+    public void setup(BubieEntity bubie, float limbSwingAmount, float ageInTicks, boolean bareHead) {
         root.getAllParts().forEach(ModelPart::resetPose);
         Outfit outfit = bubie.getLook().outfitType();
-        santaHat.visible = outfit == Outfit.SANTA;
-        elfHat.visible = outfit == Outfit.ELF;
+        santaHat.visible = outfit == Outfit.SANTA && !bareHead;
+        elfHat.visible = outfit == Outfit.ELF && !bareHead;
         elfCollar.visible = outfit == Outfit.ELF;
-        maidBand.visible = outfit == Outfit.MAID;
+        maidBand.visible = outfit == Outfit.MAID && !bareHead;
         float walk = Math.min(1.0F, limbSwingAmount * 1.4F);
         float sway = Mth.sin(ageInTicks * 0.12F) * 0.07F + Mth.cos(ageInTicks * 0.40F) * 0.05F * walk;
         if (outfit == Outfit.SANTA) {

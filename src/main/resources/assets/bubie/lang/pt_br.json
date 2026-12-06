@@ -233,6 +233,8 @@
   "bubie.job.rancher": "Pecuarista",
   "bubie.job.rancher.desc": "Cuida dos animais da área: tosquia ovelhas, ordenha vacas e coguvacas, alimenta casais para reproduzir (até 12 animais) e junta os drops. Guarda tesoura, baldes, tigelas e ração.",
   "bubie.look.job_hat": "Chapéu da profissão",
+  "bubie.look.job_hat.tip_outfit": "Usa o chapéu da profissão no lugar do chapéu da roupa.",
+  "bubie.look.job_hat.tip_no_job": "Aparece quando ele tiver uma profissão com chapéu.",
   "bubie.job.dummy": "Boneco",
   "bubie.job.dummy.desc": "Boneco de treino: fica parado e aguenta todo golpe, inclusive o seu, sem perder vida. Mostra o dano de cada golpe.",
   "bubie.status.training": "Boneco de treino. Pode bater!",
