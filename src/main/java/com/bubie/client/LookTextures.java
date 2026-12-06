@@ -121,6 +121,63 @@ public final class LookTextures {
         });
     }
 
+    /** Frames of an old TV powering on (0..6) or off (6..0): a dot, a line, a band of picture, scanlines. */
+    public static final int CRT_FRAMES = 7;
+
+    public static ResourceLocation crt(Look look, int frame) {
+        int f = Math.max(0, Math.min(CRT_FRAMES - 1, frame));
+        String[] parts = faceParts(look, Face.IDLE, false);
+        String key = "crt_" + f + "_" + parts[0] + "_" + parts[1] + "_" + look.glow();
+        return CACHE.computeIfAbsent(key, k -> {
+            NativeImage img = new NativeImage(FACE_SIZE, FACE_SIZE, true);
+            int[] glow = Look.GLOWS.get(look.glow()).ramp();
+            int white = 0xFFFFFF, cx = SCREEN_X + SCREEN_W / 2, cy = SCREEN_Y + SCREEN_H / 2;
+            switch (f) {
+                case 0 -> fill(img, cx - 1, cy, cx + 1, cy, white); // a dot
+                case 1 -> fill(img, cx - 7, cy, cx + 6, cy, white); // a short line
+                case 2 -> fill(img, SCREEN_X, cy, SCREEN_X + SCREEN_W - 1, cy, white); // the whole width
+                case 3 -> {
+                    fill(img, SCREEN_X, cy - 1, SCREEN_X + SCREEN_W - 1, cy + 1, glow[0]);
+                    fill(img, SCREEN_X, cy, SCREEN_X + SCREEN_W - 1, cy, white);
+                }
+                case 4 -> { // a band of picture opening up, bright edges
+                    stamp(img, Bubie.id("textures/face_parts/eyes_" + parts[0] + ".png"), glow);
+                    stamp(img, Bubie.id("textures/face_parts/mouth_" + parts[1] + ".png"), glow);
+                    int half = 4;
+                    for (int y = SCREEN_Y; y < SCREEN_Y + SCREEN_H; y++) {
+                        if (Math.abs(y - cy) > half) fill(img, SCREEN_X, y, SCREEN_X + SCREEN_W - 1, y, 0x000000);
+                    }
+                    fill(img, SCREEN_X, cy - half, SCREEN_X + SCREEN_W - 1, cy - half, white);
+                    fill(img, SCREEN_X, cy + half, SCREEN_X + SCREEN_W - 1, cy + half, white);
+                }
+                case 5 -> { // a flash: the whole screen lit, the face brightest
+                    fill(img, SCREEN_X, SCREEN_Y, SCREEN_X + SCREEN_W - 1, SCREEN_Y + SCREEN_H - 1, dim(glow[1], 0.45F));
+                    stamp(img, Bubie.id("textures/face_parts/eyes_" + parts[0] + ".png"), new int[]{white, white, white});
+                    stamp(img, Bubie.id("textures/face_parts/mouth_" + parts[1] + ".png"), new int[]{white, white, white});
+                }
+                default -> { // the picture, with faint scanlines still settling
+                    for (int y = SCREEN_Y; y < SCREEN_Y + SCREEN_H; y += 2) {
+                        fill(img, SCREEN_X, y, SCREEN_X + SCREEN_W - 1, y, dim(glow[2], 0.35F));
+                    }
+                    stamp(img, Bubie.id("textures/face_parts/eyes_" + parts[0] + ".png"), glow);
+                    stamp(img, Bubie.id("textures/face_parts/mouth_" + parts[1] + ".png"), glow);
+                }
+            }
+            return register(k, img);
+        });
+    }
+
+    /** Fills x0..x1, y0..y1 (inclusive); black is "no light" on the additive screen layer. */
+    private static void fill(NativeImage img, int x0, int y0, int x1, int y1, int rgb) {
+        for (int y = y0; y <= y1; y++) {
+            for (int x = x0; x <= x1; x++) img.setPixelRGBA(x, y, rgb == 0 ? 0 : abgr(rgb, 255));
+        }
+    }
+
+    private static int dim(int rgb, float k) {
+        return (int) ((rgb >> 16 & 0xFF) * k) << 16 | (int) ((rgb >> 8 & 0xFF) * k) << 8 | (int) ((rgb & 0xFF) * k);
+    }
+
     /** Equalizer frames: bar heights (0-4) of the 9 bars, on the 4 free rows under the eyes. */
     public static final int MUSIC_FRAMES = 8;
     private static final int[][] EQ = {

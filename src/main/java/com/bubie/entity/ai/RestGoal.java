@@ -80,6 +80,11 @@ public class RestGoal extends Goal {
     @Override
     public void stop() {
         bubie.getNavigation().stop();
+        // fully charged at home: a good stretch before going back to work
+        if (home != null && bubie.energyFraction() >= CHARGED
+                && bubie.distanceToSqr(home.getX() + 0.5, home.getY(), home.getZ() + 0.5) <= 3 * 3) {
+            bubie.playGesture(com.bubie.entity.Gesture.STRETCH);
+        }
     }
 
     @Override

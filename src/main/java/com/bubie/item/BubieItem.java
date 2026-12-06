@@ -97,6 +97,7 @@ public class BubieItem extends Item {
             return InteractionResult.FAIL;
         }
         server.addFreshEntity(bubie);
+        bubie.startBoot(); // the screen powers on like an old TV
         if (bubie.getHome() == null) {
             BlockPos clicked = context.getClickedPos();
             BlockPos station = level.getBlockState(clicked).is(Bubie.STATION.get()) ? clicked : StationBlock.findNearest(level, pos);
