@@ -28,3 +28,8 @@ docs/private/
 # Local tool settings: only the shared ones are committed
 .claude/*
 !.claude/settings.json
+
+# Local pointers to the private instructions
+AGENTS.md
+CLAUDE.md
+GEMINI.md
