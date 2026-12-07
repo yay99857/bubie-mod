@@ -150,6 +150,11 @@ public class LumberJob extends Job {
     }
 
     @Override
+    public boolean keepsTools() {
+        return true;
+    }
+
+    @Override
     public int keep(ItemStack stack) {
         return stack.is(ItemTags.SAPLINGS) ? 16 : 0;
     }

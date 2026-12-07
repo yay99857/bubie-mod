@@ -5,6 +5,7 @@ import com.bubie.item.WirelessStationItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -14,18 +15,26 @@ import javax.annotation.Nullable;
 
 /**
  * Full-screen CRT viewfinder drawn over the Bubie's live POV.
- * Esc or the top-right camera button returns to the Wireless Station tracker (if opened from it) or to the game.
+ * Esc or the top-right camera button returns to the Station screen (if opened from it),
+ * the Wireless Station tracker (if opened from it), or to the game.
  */
 public class BubieCamScreen extends Screen {
     private static final int ARM = 20, T = 3, M = 6, BTN = BubieUi.CAM_ICON;
 
     @Nullable
     private final InteractionHand hand;
+    @Nullable
+    private final Screen parent;
     private int ticks;
 
     public BubieCamScreen(@Nullable InteractionHand hand) {
+        this(hand, null);
+    }
+
+    public BubieCamScreen(@Nullable InteractionHand hand, @Nullable Screen parent) {
         super(Component.empty());
         this.hand = hand;
+        this.parent = parent;
     }
 
     private int btnX() {
@@ -118,7 +127,10 @@ public class BubieCamScreen extends Screen {
     private void leave() {
         BubieCam.stop();
         Minecraft mc = Minecraft.getInstance();
-        if (hand != null && mc.player != null && WirelessStationItem.link(mc.player.getItemInHand(hand)) != null) {
+        if (parent != null && mc.player != null
+                && (!(parent instanceof AbstractContainerScreen<?> container) || mc.player.containerMenu == container.getMenu())) {
+            mc.setScreen(parent);
+        } else if (hand != null && mc.player != null && WirelessStationItem.link(mc.player.getItemInHand(hand)) != null) {
             mc.setScreen(new TrackerScreen(hand));
         } else {
             mc.setScreen(null);
