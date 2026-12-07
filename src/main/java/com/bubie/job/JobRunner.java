@@ -212,8 +212,8 @@ public class JobRunner {
             case COURIER -> new CourierJob(bubie, area);
             case GUARD -> new GuardJob(bubie, area);
             case RANCHER -> new RancherJob(bubie, area);
-            // never built: a Dummy stands still before any job is made (see tick)
-            case DUMMY -> new Job(bubie, area) {
+            // never built: a Dummy stands still before any job is made (see tick), and no job never works
+            case DUMMY, NONE -> new Job(bubie, area) {
                 @Override
                 public boolean isTarget(ServerLevel level, BlockPos pos, BlockState state) {
                     return false;

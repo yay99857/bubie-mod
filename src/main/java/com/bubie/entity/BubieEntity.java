@@ -85,6 +85,8 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Byte> DATA_MODE = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_JOB = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_MINE_MODE = define(EntityDataSerializers.BYTE);
+    /** The way the Miner's tunnel goes (a Direction's 3D data value), or -1: along the area's long side. */
+    private static final EntityDataAccessor<Byte> DATA_TUNNEL_DIR = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_COURIER_MODE = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_FILTER = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_FACE = define(EntityDataSerializers.BYTE);
@@ -206,8 +208,9 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         super.defineSynchedData(builder);
         builder.define(DATA_OWNER, Optional.empty());
         builder.define(DATA_MODE, (byte) Mode.FOLLOW.ordinal());
-        builder.define(DATA_JOB, (byte) JobType.LUMBERJACK.ordinal());
+        builder.define(DATA_JOB, (byte) JobType.NONE.ordinal());
         builder.define(DATA_MINE_MODE, (byte) MineMode.VEIN.ordinal());
+        builder.define(DATA_TUNNEL_DIR, (byte) -1);
         builder.define(DATA_COURIER_MODE, (byte) CourierMode.GATHER.ordinal());
         builder.define(DATA_FILTER, (byte) DigFilter.ALL);
         builder.define(DATA_FACE, (byte) Face.IDLE.ordinal());
@@ -326,8 +329,9 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         }
     }
 
+    /** Work mode needs a job: a Bubie with {@link JobType#NONE} only follows or stays. */
     public void setMode(Mode mode) {
-        if (mode == getMode()) return;
+        if (mode == getMode() || (mode == Mode.WORK && !getJob().works())) return;
         entityData.set(DATA_MODE, (byte) mode.ordinal());
         getNavigation().stop();
         runner.reset();
@@ -342,10 +346,26 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         entityData.set(DATA_JOB, (byte) job.ordinal());
         updateCarriedPreview();
         runner.reset();
+        // taking its job away while it works: it comes back to follow
+        if (!job.works() && getMode() == Mode.WORK) setMode(Mode.FOLLOW);
     }
 
     public MineMode getMineMode() {
         return MineMode.byId(entityData.get(DATA_MINE_MODE));
+    }
+
+    /** Which way the Miner's tunnel goes, as drawn in the 3D view; null: along the area's long side. */
+    @Nullable
+    public Direction getTunnelDir() {
+        int id = entityData.get(DATA_TUNNEL_DIR);
+        return id < 2 || id > 5 ? null : Direction.from3DDataValue(id);
+    }
+
+    public void setTunnelDir(@Nullable Direction dir) {
+        byte id = (byte) (dir == null || !dir.getAxis().isHorizontal() ? -1 : dir.get3DDataValue());
+        if (id == entityData.get(DATA_TUNNEL_DIR)) return;
+        entityData.set(DATA_TUNNEL_DIR, id);
+        runner.reset();
     }
 
     public void setMineMode(MineMode mode) {
@@ -593,9 +613,11 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         return min.isPresent() && max.isPresent() ? new WorkArea(min.get(), max.get()) : null;
     }
 
+    /** A new area forgets the tunnel's direction: the 3D view sets it again right after, the Clipboard doesn't. */
     public void setArea(@Nullable WorkArea area) {
         entityData.set(DATA_AREA_MIN, area == null ? Optional.empty() : Optional.of(area.min()));
         entityData.set(DATA_AREA_MAX, area == null ? Optional.empty() : Optional.of(area.max()));
+        entityData.set(DATA_TUNNEL_DIR, (byte) -1);
         runner.reset();
     }
 
@@ -805,6 +827,16 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     /** The look to draw: what the editor is trying on, else the saved one. */
     public Look getLook() {
         return previewLook != null ? previewLook : getSavedLook();
+    }
+
+    /**
+     * Client only: dresses a Bubie that is never added to the world as the one folded into an item (its look, its job
+     * for the hat, its tool), for the item's 3D icon. Sets the synced values directly, so no job logic runs.
+     */
+    public void showAsItem(Look look, JobType job, ItemStack tool) {
+        previewLook = look;
+        entityData.set(DATA_JOB, (byte) job.ordinal());
+        setItemSlot(EquipmentSlot.MAINHAND, tool);
     }
 
     public Look getSavedLook() {
@@ -1365,6 +1397,7 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         tag.putByte("Mode", (byte) getMode().ordinal());
         tag.putByte("Job", (byte) getJob().ordinal());
         tag.putByte("MineMode", (byte) getMineMode().ordinal());
+        tag.putByte("TunnelDir", entityData.get(DATA_TUNNEL_DIR));
         tag.putByte("CourierMode", (byte) getCourierMode().ordinal());
         tag.putByte("DigFilter", (byte) getDigFilter());
         tag.putByte("Radius", entityData.get(DATA_RADIUS));
@@ -1406,6 +1439,7 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         WorkArea area = tag.contains("Area") ? WorkArea.load(tag.getCompound("Area")) : null;
         entityData.set(DATA_AREA_MIN, area == null ? Optional.empty() : Optional.of(area.min()));
         entityData.set(DATA_AREA_MAX, area == null ? Optional.empty() : Optional.of(area.max()));
+        entityData.set(DATA_TUNNEL_DIR, tag.contains("TunnelDir") ? tag.getByte("TunnelDir") : (byte) -1);
         setChest(tag.contains("Chest") ? BlockPos.of(tag.getLong("Chest")) : null);
         setHome(tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null,
                 tag.contains("HomeDim") ? tag.getString("HomeDim") : null);
