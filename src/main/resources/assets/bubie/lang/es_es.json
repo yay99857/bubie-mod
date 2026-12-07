@@ -239,7 +239,7 @@
   "bubie.job.dummy": "Muñeco",
   "bubie.job.dummy.desc": "Muñeco de entrenamiento: se queda quieto y aguanta cada golpe, también los tuyos, sin perder vida. Muestra el daño de cada golpe.",
   "bubie.job.none": "Ninguna",
-  "bubie.job.none.desc": "Sin tarea: solo te sigue o se queda donde lo dejes. Elige una tarea con las flechas para ponerlo a trabajar.",
+  "bubie.job.none.desc": "Sin tarea: solo te sigue o se queda donde lo dejes. Elige una tarea en las imágenes para ponerlo a trabajar.",
   "bubie.status.training": "Muñeco de entrenamiento. ¡Pégale!",
   "bubie.dummy.hit": "Muñeco: %s de daño · racha %s (%s DPS)",
   "bubie.ui.dummy.streak": "Racha",

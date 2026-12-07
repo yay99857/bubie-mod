@@ -239,7 +239,7 @@
   "bubie.job.dummy": "Dummy",
   "bubie.job.dummy.desc": "A training dummy: stands still and takes every hit, yours too, without losing health. Shows the damage of each hit.",
   "bubie.job.none": "None",
-  "bubie.job.none.desc": "No job: it only follows you or stays where you leave it. Pick a job with the arrows to put it to work.",
+  "bubie.job.none.desc": "No job: it only follows you or stays where you leave it. Pick a job from the pictures to put it to work.",
   "bubie.status.training": "Training dummy. Hit it!",
   "bubie.dummy.hit": "Dummy: %s damage · streak %s (%s DPS)",
   "bubie.ui.dummy.streak": "Streak",

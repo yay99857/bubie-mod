@@ -239,7 +239,7 @@
   "bubie.job.dummy": "Boneco",
   "bubie.job.dummy.desc": "Boneco de treino: fica parado e aguenta todo golpe, inclusive o seu, sem perder vida. Mostra o dano de cada golpe.",
   "bubie.job.none": "Nenhuma",
-  "bubie.job.none.desc": "Sem tarefa: ele só segue você ou fica onde você deixar. Escolha uma tarefa nas setas para ele trabalhar.",
+  "bubie.job.none.desc": "Sem tarefa: ele só segue você ou fica onde você deixar. Escolha uma tarefa nas imagens para ele trabalhar.",
   "bubie.status.training": "Boneco de treino. Pode bater!",
   "bubie.dummy.hit": "Boneco: %s de dano · sequência %s (%s DPS)",
   "bubie.ui.dummy.streak": "Sequência",
