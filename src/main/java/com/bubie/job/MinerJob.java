@@ -19,8 +19,9 @@ import java.util.Set;
 
 /**
  * Miner. VEIN: mines ores in the area that are open to the air (each one mined opens the next, so whole veins go).
- * TUNNEL: digs a 1×2 tunnel along the long side of the area at its bottom, with side branches every 4 blocks
- * (branch mining), takes every ore it uncovers along the way, and lights the tunnel with torches it carries.
+ * TUNNEL: digs a 1×2 tunnel at the bottom of the area ({@link TunnelPlan}: the way it was drawn in the 3D view, or
+ * along the long side), with side branches every 4 blocks (branch mining), takes every ore it uncovers along the way,
+ * and lights the tunnel with torches it carries.
  * Which ores it can take depends on the pickaxe it holds; ores come from the c:ores tag, so modded ores count.
  */
 public class MinerJob extends Job {
@@ -49,25 +50,9 @@ public class MinerJob extends Job {
     }
 
     private void buildPlan() {
-        boolean alongX = area.sizeX() >= area.sizeZ();
-        int length = alongX ? area.sizeX() : area.sizeZ();
-        int width = alongX ? area.sizeZ() : area.sizeX();
-        int half = (width - 1) / 2;
-        int y = area.min().getY();
-        BlockPos start = alongX ? new BlockPos(area.min().getX(), y, area.min().getZ() + half)
-                : new BlockPos(area.min().getX() + half, y, area.min().getZ());
-        Direction forward = alongX ? Direction.EAST : Direction.SOUTH;
-        Direction left = forward.getCounterClockWise(), right = forward.getClockWise();
-        int leftLen = half, rightLen = width - 1 - half;
-        for (int i = 0; i < length; i++) {
-            BlockPos main = start.relative(forward, i);
-            addCell(main);
-            if (i % 8 == 4) torchSpots.add(main);
-            if (i > 0 && i % 4 == 0) {
-                for (int j = 1; j <= leftLen; j++) addCell(main.relative(left, j));
-                for (int j = 1; j <= rightLen; j++) addCell(main.relative(right, j));
-            }
-        }
+        TunnelPlan tunnel = TunnelPlan.of(area, bubie.getTunnelDir());
+        for (BlockPos floor : tunnel.floors()) addCell(floor);
+        torchSpots.addAll(tunnel.torches());
     }
 
     /** Upper block first, so gravel above can't fall into the gap the Bubie stands in. */

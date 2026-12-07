@@ -176,6 +176,12 @@ public class Bubie {
         CHANNEL.registerMessage(8, com.bubie.network.DummyLogPayload.class, com.bubie.network.DummyLogPayload::write,
                 com.bubie.network.DummyLogPayload::read, com.bubie.network.DummyLogPayload::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(9, com.bubie.network.PickTargetPayload.class, com.bubie.network.PickTargetPayload::write,
+                com.bubie.network.PickTargetPayload::read, com.bubie.network.PickTargetPayload::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(10, com.bubie.network.PickAreaPayload.class, com.bubie.network.PickAreaPayload::write,
+                com.bubie.network.PickAreaPayload::read, com.bubie.network.PickAreaPayload::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
         MinecraftForge.EVENT_BUS.addListener(WirelessChunks::onLogout);
         // Base Blueprint 1.3.0+: a blueprint asks for a helper ("Built by: Bubie" in its menu)
         if (BlueprintCompat.loaded() && classExists("com.baseblueprint.api.HelperBuildEvent")) {

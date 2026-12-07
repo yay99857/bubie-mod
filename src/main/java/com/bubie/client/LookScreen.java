@@ -152,12 +152,6 @@ public class LookScreen extends Screen {
         button(g, theme, mx, my, STAGE_X, BOTTOM_Y, 54, Component.translatable("bubie.look.random"), false,
                 () -> set(Look.random(bubie.getRandom())));
         button(g, theme, mx, my, STAGE_X + 58, BOTTOM_Y, 54, Component.translatable("bubie.look.default"), false, () -> set(Look.DEFAULT));
-        // with no outfit on, the hat of its job is on by default: this turns it off for a plain hoodie Bubie
-        if (tab == 1 && look.outfitType() == Outfit.NONE) {
-            button(g, theme, mx, my, STAGE_X + 116, BOTTOM_Y, 108,
-                    Component.translatable("bubie.look.job_hat"), !look.hideJobHat(),
-                    () -> set(look.withJobHat(look.hideJobHat())));
-        }
         button(g, theme, mx, my, W - 8 - bw * 2 - 4, BOTTOM_Y, bw, Component.translatable("gui.cancel"), false, this::onClose);
         button(g, theme, mx, my, W - 8 - bw, BOTTOM_Y, bw, Component.translatable("bubie.look.save"), true, this::save);
         g.pose().popPose();
@@ -188,6 +182,7 @@ public class LookScreen extends Screen {
         int x = RIGHT, w = W - 8 - RIGHT, bottom = H - 30;
         g.enableScissor(left + x - 2, top + CONTENT_Y - 2, left + W - 6, top + bottom);
         int y = CONTENT_Y - outfitScroll;
+        y = hatToggle(g, theme, mx, my, x, y, w, bottom);
         y = card(g, theme, mx, my, x, y, w, Outfit.NONE, Component.translatable("bubie.look.outfit.none"), bottom);
         y += 5;
         if (y + 10 >= CONTENT_Y && y <= bottom) {
@@ -208,6 +203,28 @@ public class LookScreen extends Screen {
         g.disableScissor();
         outfitMaxScroll = Math.max(0, y + outfitScroll - bottom);
         if (outfitScroll > outfitMaxScroll) outfitScroll = outfitMaxScroll;
+    }
+
+    /**
+     * The profession hat toggle, on top of the outfit list. In the bare hoodie it turns the job hat on or off; with an
+     * outfit it puts the job hat in place of the outfit's own hat. Returns the next y.
+     */
+    private int hatToggle(GuiGraphics g, BubieUi.Theme theme, int mx, int my, int x, int y, int w, int bottom) {
+        int h = 16, next = y + h + 4;
+        if (next < CONTENT_Y || y > bottom) return next;
+        boolean on = look.showsJobHat();
+        boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
+        g.fill(x, y, x + w, y + h, hover ? theme.screenHover() : theme.screenLine());
+        g.fill(x, y + h - 1, x + w, y + h, theme.screenDeep());
+        int bx = x + 4, by = y + 3, bs = 10;
+        g.fill(bx - 1, by - 1, bx + bs + 1, by + bs + 1, theme.outline());
+        g.fill(bx, by, bx + bs, by + bs, on ? theme.accent() : theme.screenDeep());
+        if (on) g.drawString(font, "✔", bx + 2, by + 1, theme.screenDeep(), false);
+        g.drawString(font, Component.translatable("bubie.look.job_hat"), x + 19, y + 4, theme.accentLight(), false);
+        Component tip = !BubieJobHatModel.hasHat(bubie.getJob()) ? Component.translatable("bubie.look.job_hat.tip_no_job")
+                : look.outfitType() != Outfit.NONE ? Component.translatable("bubie.look.job_hat.tip_outfit") : null;
+        hits.add(new Hit(x, y, w, h, () -> set(look.withShowsJobHat(!look.showsJobHat())), tip));
+        return next;
     }
 
     /** One outfit row: a colour swatch, the name, and the active highlight; returns the next y. */

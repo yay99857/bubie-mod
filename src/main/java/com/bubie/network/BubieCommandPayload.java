@@ -48,7 +48,7 @@ public record BubieCommandPayload(int entityId, int command, int value) {
                     // without Base Blueprint the Builder is skipped, in whichever direction the player was going
                     JobType job = JobType.byId(v);
                     if (job == JobType.BUILDER && !com.bubie.compat.BlueprintCompat.loaded()) {
-                        job = JobType.byId(v + (v > bubie.getJob().ordinal() ? 1 : -1));
+                        job = job.step(bubie.getJob().step(1) == JobType.BUILDER ? 1 : -1);
                     }
                     bubie.setJob(job);
                 }

@@ -38,7 +38,18 @@ public class BubieRenderer extends MobRenderer<BubieEntity, BubieModel> {
 
     @Override
     public void render(BubieEntity bubie, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        super.render(bubie, yaw, partialTick, pose, buffers, light);
+        // At 0 health a Bubie powers down instead of tipping over red: the death ticks drive the screen going off
+        // (FaceLayer) and the droop (BubieModel); vanilla's flip and red tint only see deathTime, so hide it from them.
+        int deathTime = bubie.deathTime, hurtTime = bubie.hurtTime;
+        bubie.shutdownTicks = deathTime > 0 ? deathTime + partialTick : -1.0F;
+        bubie.deathTime = 0;
+        if (deathTime > 0) bubie.hurtTime = 0; // powering down, not bleeding
+        try {
+            super.render(bubie, yaw, partialTick, pose, buffers, light);
+        } finally {
+            bubie.deathTime = deathTime;
+            bubie.hurtTime = hurtTime;
+        }
         Status status = bubie.getStatus();
         if (status.problem && entityRenderDispatcher.distanceToSqr(bubie) < 24 * 24) {
             // a balloon with the problem, so you know why it stopped without opening the menu
@@ -69,6 +80,13 @@ public class BubieRenderer extends MobRenderer<BubieEntity, BubieModel> {
                            float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
             if (bubie.isInvisible()) return;
             boolean editing = bubie.previewLook != null;
+            int crt = editing ? -2 : bubie.crtFrame(partialTick);
+            if (crt == -1) return; // the screen is dark
+            if (crt >= 0) {
+                getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(
+                        LookTextures.crt(bubie.getLook(), crt))), 0xF00000, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+                return;
+            }
             Face face = editing ? Face.IDLE : bubie.getFace();
             // blink every few seconds
             boolean blink = !editing && face == Face.IDLE && (bubie.tickCount + bubie.getId() * 7) % 90 < 3;
