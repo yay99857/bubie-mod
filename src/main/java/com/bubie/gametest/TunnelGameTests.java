@@ -30,7 +30,7 @@ public class TunnelGameTests {
     /** 10 long on X, 5 wide on Z, at Y 0. */
     private static final WorkArea AREA = WorkArea.of(new BlockPos(0, 0, 0), new BlockPos(9, 1, 4));
 
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void tunnelPlanGoesTheWayItWasDrawn(GameTestHelper helper) {
         TunnelPlan east = TunnelPlan.of(AREA, Direction.EAST);
         TunnelPlan west = TunnelPlan.of(AREA, Direction.WEST);
@@ -47,7 +47,7 @@ public class TunnelGameTests {
     }
 
     /** Without a direction (old areas, the Clipboard) it runs along the long side from the lowest corner, as before. */
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void tunnelPlanWithoutDirectionIsAsBefore(GameTestHelper helper) {
         TunnelPlan auto = TunnelPlan.of(AREA, null);
         helper.assertTrue(auto.forward() == Direction.EAST, "along X, the long side, got " + auto.forward());
@@ -57,7 +57,7 @@ public class TunnelGameTests {
     }
 
     /** Branches never leave the area, whatever its width and direction (an even width used to poke out going south). */
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void tunnelBranchesStayInTheArea(GameTestHelper helper) {
         WorkArea even = WorkArea.of(new BlockPos(0, 0, 0), new BlockPos(3, 1, 11));
         for (Direction dir : new Direction[]{null, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
@@ -69,7 +69,7 @@ public class TunnelGameTests {
     }
 
     /** The view sends the drag's direction with the area; the Clipboard (a plain new area) forgets it. */
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void tunnelDirectionComesFromTheView(GameTestHelper helper) {
         BubieGameTests.floor(helper, Blocks.STONE);
         BubieEntity bubie = helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(7, 1, 7));
@@ -88,7 +88,7 @@ public class TunnelGameTests {
     }
 
     /** A Miner told to go west digs from the east edge: the corridor, a branch both ways, and done. */
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 1600)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 1600)
     public static void tunnelMinerDigsWest(GameTestHelper helper) {
         BubieGameTests.floor(helper, Blocks.STONE);
         for (int x = 3; x <= 13; x++) for (int z = 4; z <= 10; z++) for (int y = 1; y <= 3; y++) {

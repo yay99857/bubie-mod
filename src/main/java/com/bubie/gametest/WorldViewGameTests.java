@@ -38,7 +38,7 @@ public class WorldViewGameTests {
         return player;
     }
 
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void worldViewPicksAChest(GameTestHelper helper) {
         BubieEntity bubie = bubie(helper);
         helper.setBlock(CHEST, Blocks.CHEST);
@@ -50,7 +50,7 @@ public class WorldViewGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void worldViewPicksAStationAsHome(GameTestHelper helper) {
         BubieEntity bubie = bubie(helper);
         helper.setBlock(STATION, Bubie.STATION.get());
@@ -62,7 +62,7 @@ public class WorldViewGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void worldViewRefusesStoneAsAChest(GameTestHelper helper) {
         BubieEntity bubie = bubie(helper);
         helper.setBlock(CHEST, Blocks.CHEST);
@@ -74,7 +74,7 @@ public class WorldViewGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void worldViewRefusesAChestAsHome(GameTestHelper helper) {
         BubieEntity bubie = bubie(helper);
         helper.setBlock(CHEST, Blocks.CHEST);
@@ -85,7 +85,7 @@ public class WorldViewGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void worldViewRefusesAStranger(GameTestHelper helper) {
         BubieEntity bubie = bubie(helper);
         helper.setBlock(CHEST, Blocks.CHEST);
@@ -97,7 +97,7 @@ public class WorldViewGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void worldViewRefusesAnOwnerTooFarAway(GameTestHelper helper) {
         BubieEntity bubie = bubie(helper);
         helper.setBlock(CHEST, Blocks.CHEST);
@@ -109,7 +109,7 @@ public class WorldViewGameTests {
     }
 
     /** Shift + drag and its depth: the box goes to the Bubie, which starts working there. */
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void worldViewDrawsAQuarryArea(GameTestHelper helper) {
         BubieEntity bubie = bubie(helper);
         bubie.setJob(com.bubie.entity.JobType.QUARRY);
@@ -126,7 +126,7 @@ public class WorldViewGameTests {
     }
 
     /** Deeper than the largest side allowed (no Range Chip) is refused, and the old area stays. */
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void worldViewRefusesAnAreaTooDeep(GameTestHelper helper) {
         BubieEntity bubie = bubie(helper);
         ServerPlayer owner = player(helper, bubie, true, 2);
@@ -138,7 +138,7 @@ public class WorldViewGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void worldViewRefusesAStrangersArea(GameTestHelper helper) {
         BubieEntity bubie = bubie(helper);
         player(helper, bubie, true, 2);
@@ -151,7 +151,7 @@ public class WorldViewGameTests {
     }
 
     /** A Bubie without a job takes the area too, but keeps following until a job is picked. */
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void worldViewAreaWithoutAJobKeepsFollowing(GameTestHelper helper) {
         BubieEntity bubie = bubie(helper);
         ServerPlayer owner = player(helper, bubie, true, 2);

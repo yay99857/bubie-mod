@@ -20,7 +20,7 @@ public class NoJobGameTests {
         return helper.spawn(Bubie.BUBIE_ENTITY.get(), new BlockPos(7, 1, 7));
     }
 
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void newBubieHasNoJobAndCannotWork(GameTestHelper helper) {
         BubieEntity bubie = spawn(helper);
         helper.assertTrue(bubie.getJob() == JobType.NONE, "a new Bubie has no job, got " + bubie.getJob());
@@ -32,7 +32,7 @@ public class NoJobGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void takingTheJobAwayBringsItBackToFollow(GameTestHelper helper) {
         BubieEntity bubie = spawn(helper);
         bubie.setJob(JobType.LUMBERJACK);
@@ -44,7 +44,7 @@ public class NoJobGameTests {
     }
 
     /** Saves keep the job by its position: NONE comes last, while the menu shows it first. */
-    @GameTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    @GameTest(template = BubieGameTests.FIELD, batch = "bubie_2_6", timeoutTicks = 20)
     public static void noJobIsLastInSavesAndFirstInTheMenu(GameTestHelper helper) {
         JobType[] all = JobType.values();
         helper.assertTrue(JobType.NONE.ordinal() == all.length - 1, "NONE is saved after every older job");
