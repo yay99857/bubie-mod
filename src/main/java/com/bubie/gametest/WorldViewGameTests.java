@@ -47,7 +47,6 @@ public class WorldViewGameTests {
         WorldTargets.Result result = WorldTargets.apply(owner, bubie, WorldTargets.CHEST, chest);
         helper.assertTrue(result == WorldTargets.Result.CHEST_SET, "a chest is taken, got " + result);
         helper.assertTrue(chest.equals(bubie.getChest()), "and it is the Bubie's chest now, got " + bubie.getChest());
-        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 
@@ -60,7 +59,6 @@ public class WorldViewGameTests {
         WorldTargets.Result result = WorldTargets.apply(owner, bubie, WorldTargets.HOME, station);
         helper.assertTrue(result == WorldTargets.Result.HOME_SET, "a Station is taken as home, got " + result);
         helper.assertTrue(station.equals(bubie.getHome()), "and it is the Bubie's home now, got " + bubie.getHome());
-        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 
@@ -73,7 +71,6 @@ public class WorldViewGameTests {
         WorldTargets.Result result = WorldTargets.apply(owner, bubie, WorldTargets.CHEST, helper.absolutePos(new BlockPos(4, 0, 4)));
         helper.assertTrue(result == WorldTargets.Result.NOT_CONTAINER, "stone holds nothing, got " + result);
         helper.assertTrue(helper.absolutePos(CHEST).equals(bubie.getChest()), "the old chest stays, got " + bubie.getChest());
-        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 
@@ -85,7 +82,6 @@ public class WorldViewGameTests {
         WorldTargets.Result result = WorldTargets.apply(owner, bubie, WorldTargets.HOME, helper.absolutePos(CHEST));
         helper.assertTrue(result == WorldTargets.Result.NOT_STATION, "only a Bubie Station is a home, got " + result);
         helper.assertTrue(bubie.getHome() == null, "no home was set, got " + bubie.getHome());
-        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 
@@ -98,7 +94,6 @@ public class WorldViewGameTests {
         WorldTargets.Result result = WorldTargets.apply(stranger, bubie, WorldTargets.CHEST, helper.absolutePos(CHEST));
         helper.assertTrue(result == WorldTargets.Result.NOT_ALLOWED, "someone else's Bubie takes no orders, got " + result);
         helper.assertTrue(bubie.getChest() == null, "no chest was set, got " + bubie.getChest());
-        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 
@@ -110,7 +105,6 @@ public class WorldViewGameTests {
         WorldTargets.Result result = WorldTargets.apply(owner, bubie, WorldTargets.CHEST, helper.absolutePos(CHEST));
         helper.assertTrue(result == WorldTargets.Result.NOT_ALLOWED, "the same 12 blocks as the menu, got " + result);
         helper.assertTrue(bubie.getChest() == null, "no chest was set, got " + bubie.getChest());
-        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 
@@ -128,7 +122,6 @@ public class WorldViewGameTests {
         helper.assertTrue(area != null && area.equals(WorkArea.of(a, b)), "with its depth, got " + area);
         helper.assertTrue(area.sizeY() == 17, "17 blocks tall, got " + area.sizeY());
         helper.assertTrue(bubie.getMode() == Mode.WORK, "and it goes to work, got " + bubie.getMode());
-        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 
@@ -142,7 +135,6 @@ public class WorldViewGameTests {
         WorldTargets.Result result = WorldTargets.applyArea(owner, bubie, a, b);
         helper.assertTrue(result == WorldTargets.Result.TOO_BIG, deeper + " blocks deep is too big, got " + result);
         helper.assertTrue(bubie.getMarkedArea() == null, "no area was set, got " + bubie.getMarkedArea());
-        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 
@@ -155,7 +147,6 @@ public class WorldViewGameTests {
                 helper.absolutePos(new BlockPos(2, 1, 2)), helper.absolutePos(new BlockPos(6, 3, 6)));
         helper.assertTrue(result == WorldTargets.Result.NOT_ALLOWED, "someone else's Bubie takes no area, got " + result);
         helper.assertTrue(bubie.getMarkedArea() == null, "no area was set, got " + bubie.getMarkedArea());
-        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 
@@ -168,7 +159,6 @@ public class WorldViewGameTests {
                 helper.absolutePos(new BlockPos(2, 1, 2)), helper.absolutePos(new BlockPos(6, 3, 6)));
         helper.assertTrue(result == WorldTargets.Result.AREA_SET, "the area is taken, got " + result);
         helper.assertTrue(bubie.getMode() == Mode.FOLLOW, "no job, no work: it keeps following, got " + bubie.getMode());
-        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 }
