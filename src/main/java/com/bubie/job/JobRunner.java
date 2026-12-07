@@ -23,8 +23,12 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShearsItem;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -92,6 +96,13 @@ public class JobRunner {
     @Nullable
     private Status toolWhy;
 
+    // cached best-tool selection: avoids re-scanning storage while mining runs of the same block
+    @Nullable
+    private Block lastToolBlock;
+    private int lastStorageVersion = -1;
+    private ItemStack lastToolStack = ItemStack.EMPTY;
+    private boolean toolSelected;
+
     // pathfinding backoff: retries get further apart when there is no way at all
     private int pathInterval = 10;
     private long nextPathTick;
@@ -135,6 +146,10 @@ public class JobRunner {
         idleUntil = 0;
         toolWantedState = null;
         toolWhy = null;
+        lastToolBlock = null;
+        lastStorageVersion = -1;
+        lastToolStack = ItemStack.EMPTY;
+        toolSelected = false;
         resetPaths();
     }
 
@@ -297,6 +312,7 @@ public class JobRunner {
         state = next;
         stateTicks = 0;
         wayFails = 0;
+        toolSelected = false;
         resetPaths();
     }
 
@@ -741,6 +757,9 @@ public class JobRunner {
 
         ItemStack tool = ItemStack.EMPTY;
         if (!harvest) {
+            if (!toolSelected || bubie.getTool() != lastToolStack || bubie.storageVersion() != lastStorageVersion) {
+                selectBestTool(state);
+            }
             ItemStack own = bubie.getTool();
             boolean worn = own.isDamageableItem() && own.getMaxDamage() - own.getDamageValue() <= 2;
             boolean usable = !own.isEmpty() && !worn;
@@ -1138,17 +1157,85 @@ public class JobRunner {
         setState(State.SEEK);
     }
 
-    /** The chest slot with a tool that breaks this block and still has life in it; -1 if there is none. */
+    /**
+     * Picks the best tool for {@code state} from the Bubie's hand and open storage slots, swapping it into MAINHAND.
+     * Cached on {@code (block, storageVersion, handStack)} so runs of identical blocks return in O(1).
+     */
+    private void selectBestTool(BlockState state) {
+        ItemStack own = bubie.getTool();
+        int ver = bubie.storageVersion();
+        Block block = state.getBlock();
+        if (block == lastToolBlock && ver == lastStorageVersion && own == lastToolStack
+                && (own.isEmpty() || isUsableTool(own))) {
+            toolSelected = true;
+            return;
+        }
+        equipBestTool(bubie, state);
+        lastToolBlock = block;
+        lastStorageVersion = bubie.storageVersion();
+        lastToolStack = bubie.getTool();
+        toolSelected = true;
+    }
+
+    /** Swaps a strictly better tool from open storage into MAINHAND for {@code state}; true when a swap happened. */
+    static boolean equipBestTool(BubieEntity bubie, BlockState state) {
+        ItemStack own = bubie.getTool();
+        float bestScore = toolScore(own, state);
+        int bestSlot = -1;
+        int slots = bubie.getUnlockedSlots();
+        var storage = bubie.storage();
+        for (int i = 0; i < slots; i++) {
+            float score = toolScore(storage.getItem(i), state);
+            if (score > bestScore) {
+                bestScore = score;
+                bestSlot = i;
+            }
+        }
+        if (bestSlot < 0) return false;
+        ItemStack chosen = storage.getItem(bestSlot);
+        storage.setItem(bestSlot, own);
+        bubie.setItemSlot(EquipmentSlot.MAINHAND, chosen);
+        return true;
+    }
+
+    /** True when the stack is a digging/mining tool with durability and energy left. */
+    static boolean isUsableTool(ItemStack stack) {
+        if (stack.isEmpty() || stack.getMaxStackSize() > 1) return false;
+        Item item = stack.getItem();
+        if (!(item instanceof DiggerItem) && !(item instanceof ShearsItem) && Caps.energy(stack) == null) return false;
+        if (stack.isDamageableItem() && stack.getMaxDamage() - stack.getDamageValue() <= 2) return false;
+        return !BlockBreaker.outOfEnergy(stack);
+    }
+
+    /**
+     * Lightweight, FakePlayer-free score for how well {@code stack} breaks {@code state}; negative when unusable or
+     * no better than bare hands. Prefers harvest-matching tools, then higher break speed (including Efficiency).
+     */
+    static float toolScore(ItemStack stack, BlockState state) {
+        if (!isUsableTool(stack)) return -1.0F;
+        boolean correct = stack.isCorrectToolForDrops(state);
+        if (state.requiresCorrectToolForDrops() && !correct) return -1.0F;
+        float speed = stack.getDestroySpeed(state);
+        if (!correct && speed <= 1.0F) return -1.0F;
+        int eff = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_EFFICIENCY, stack);
+        float effective = eff > 0 && speed > 1.0F ? speed + eff * eff + 1.0F : speed;
+        return (correct ? 1000.0F : 0.0F) + effective;
+    }
+
+    /** The chest slot with the best usable tool that breaks this block; -1 if there is none. */
     private int findTool(IItemHandler source, BlockState wanted) {
+        int bestSlot = -1;
+        float bestScore = -1.0F;
         for (int slot = 0; slot < source.getSlots(); slot++) {
             ItemStack stack = source.getStackInSlot(slot);
             if (stack.isEmpty() || !stack.isCorrectToolForDrops(wanted)) continue;
-            if (stack.isDamageableItem() && stack.getMaxDamage() - stack.getDamageValue() <= 2) continue;
-            if (BlockBreaker.outOfEnergy(stack)) continue;
+            float score = toolScore(stack, wanted);
+            if (score <= bestScore) continue;
             if (source.extractItem(slot, 1, true).isEmpty()) continue;
-            return slot;
+            bestScore = score;
+            bestSlot = slot;
         }
-        return -1;
+        return bestSlot;
     }
 
     // ------------------------------------------------------------------ DEPOSIT
@@ -1181,6 +1268,7 @@ public class JobRunner {
     /** What the job keeps of an item, plus enough filler to close the holes it still has to close. */
     private int keep(ItemStack stack) {
         int keep = job.keep(stack);
+        if (job.keepsTools() && isUsableTool(stack)) keep = Math.max(keep, BubieEntity.STORAGE_SLOTS);
         if (Job.isFiller(stack)) keep = Math.max(keep, access.scarCount());
         return keep;
     }

@@ -27,11 +27,14 @@ final class BubieInventory {
     private static final UUID SPEED_CHIP_ID = UUID.fromString("5b1f0e0c-7a51-4d1e-9c3b-2f6a8d4e1b70");
 
     private final BubieEntity bubie;
+    /** Incremented on every storage mutation so callers can skip re-scanning unchanged storage in O(1). */
+    private int storageVersion;
     /** What it carries. While a drive is in, every change is written onto the drive too (see {@link #flushDrive}). */
     private final SimpleContainer storage = new SimpleContainer(BubieEntity.STORAGE_SLOTS) {
         @Override
         public void setChanged() {
             super.setChanged();
+            storageVersion++;
             flushDrive();
             // what it carries shows in its free hand (client-side eye candy, one synced stack)
             bubie.updateCarriedPreview();
@@ -75,6 +78,10 @@ final class BubieInventory {
 
     SimpleContainer storage() {
         return storage;
+    }
+
+    int storageVersion() {
+        return storageVersion;
     }
 
     SimpleContainer extra() {

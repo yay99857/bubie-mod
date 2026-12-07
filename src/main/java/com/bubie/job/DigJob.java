@@ -41,6 +41,11 @@ public class DigJob extends Job {
     }
 
     @Override
+    public boolean keepsTools() {
+        return true;
+    }
+
+    @Override
     public int keep(ItemStack stack) {
         return isFiller(stack) ? 32 : 0;
     }

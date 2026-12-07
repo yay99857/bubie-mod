@@ -337,6 +337,7 @@ final class Access {
         if (!plugAround(level, pos)) return false;
         BlockState before = level.getBlockState(pos);
         boolean wanted = job.area.contains(pos) && job.isTarget(level, pos, before);
+        JobRunner.equipBestTool(bubie, before);
         if (!BlockBreaker.breakBlock(bubie, pos, bubie.getTool())) return false;
         // what the job digs anyway is not a scar; natural leaves grow back, they are not one either
         if (!wanted && !(before.getBlock() instanceof LeavesBlock) && !scars.containsKey(pos)) scars.put(pos.immutable(), before);
