@@ -102,6 +102,11 @@ public abstract class Job {
         return 0;
     }
 
+    /** Whether this job keeps usable digging/mining tools in storage when unloading (so it can auto-swap them). */
+    public boolean keepsTools() {
+        return false;
+    }
+
     // ------------------------------------------------------------- shared rules
 
     /** Cobblestone and friends: what the Bubie uses to plug water and lava before it digs next to them. */

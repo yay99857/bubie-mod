@@ -123,7 +123,7 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
                 if (!hit.contains(mouseX, mouseY)) continue;
                 playClick();
                 if (BubieCam.watch(hit.entry())) {
-                    if (minecraft != null) minecraft.gui.setScreen(new BubieCamScreen(null));
+                    if (minecraft != null) minecraft.gui.setScreen(new BubieCamScreen(null, this));
                 } else if (minecraft != null && minecraft.player != null) {
                     minecraft.player.sendOverlayMessage(Component.translatable("bubie.ui.cam.no_signal", hit.entry().name()));
                 }

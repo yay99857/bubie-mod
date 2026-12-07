@@ -129,6 +129,11 @@ public class MinerJob extends Job {
     }
 
     @Override
+    public boolean keepsTools() {
+        return true;
+    }
+
+    @Override
     public int keep(ItemStack stack) {
         if (stack.is(Items.TORCH)) return 64;
         return isFiller(stack) ? 64 : 0;

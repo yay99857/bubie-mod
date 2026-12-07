@@ -874,6 +874,10 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         return inventory.storage();
     }
 
+    public int storageVersion() {
+        return inventory.storageVersion();
+    }
+
     public SimpleContainer extra() {
         return inventory.extra();
     }
