@@ -10,7 +10,8 @@ import java.util.List;
  * and outfit. Palettes and parts are the site's (bubie/frontend/features/my-bubie/manifest.ts), minus the Plus-only
  * colours. Lists only grow at the end: the synced int stores indices.
  */
-public record Look(int shell, int cloth, int glow, int eyes, int mouth, int outfit, boolean hideJobHat) {
+public record Look(int shell, int cloth, int glow, int eyes, int mouth, int outfit, boolean hideJobHat,
+                   boolean jobHatOverOutfit) {
     public record Swatch(String id, int[] ramp) {
     }
 
@@ -65,12 +66,12 @@ public record Look(int shell, int cloth, int glow, int eyes, int mouth, int outf
 
     /** A look in the bare hoodie, showing the hat of its job. */
     public Look(int shell, int cloth, int glow, int eyes, int mouth) {
-        this(shell, cloth, glow, eyes, mouth, 0, false);
+        this(shell, cloth, glow, eyes, mouth, 0, false, false);
     }
 
-    /** A look with an outfit picked but no opinion on the job hat (the outfit wins anyway). */
+    /** A look with an outfit picked and the outfit's own hat on its head. */
     public Look(int shell, int cloth, int glow, int eyes, int mouth, int outfit) {
-        this(shell, cloth, glow, eyes, mouth, outfit, false);
+        this(shell, cloth, glow, eyes, mouth, outfit, false, false);
     }
 
     public Look {
@@ -95,15 +96,18 @@ public record Look(int shell, int cloth, int glow, int eyes, int mouth, int outf
     }
 
     /**
-     * 21 bits for the colours and face, then the outfit (bits 21..26) and the "no job hat" flag on bit 27. Older saved
-     * ints read as Outfit.NONE with the hat shown, which is what every existing Bubie expects.
+     * 21 bits for the colours and face, then the outfit (bits 21..26), the "no job hat" flag on bit 27 and the "job hat
+     * over the outfit" flag on bit 28. Older saved ints read as Outfit.NONE with the hat shown, and an outfit with its
+     * own hat, which is what every existing Bubie expects.
      */
     public int pack() {
-        return shell | cloth << 4 | glow << 8 | eyes << 12 | mouth << 17 | outfit << 21 | (hideJobHat ? 1 : 0) << 27;
+        return shell | cloth << 4 | glow << 8 | eyes << 12 | mouth << 17 | outfit << 21 | (hideJobHat ? 1 : 0) << 27
+                | (jobHatOverOutfit ? 1 : 0) << 28;
     }
 
     public static Look unpack(int v) {
-        return new Look(v & 15, v >> 4 & 15, v >> 8 & 15, v >> 12 & 31, v >> 17 & 15, v >> 21 & 63, (v >> 27 & 1) != 0);
+        return new Look(v & 15, v >> 4 & 15, v >> 8 & 15, v >> 12 & 31, v >> 17 & 15, v >> 21 & 63, (v >> 27 & 1) != 0,
+                (v >> 28 & 1) != 0);
     }
 
     public static Look random(RandomSource r) {
@@ -112,32 +116,50 @@ public record Look(int shell, int cloth, int glow, int eyes, int mouth, int outf
     }
 
     public Look withShell(int v) {
-        return new Look(v, cloth, glow, eyes, mouth, outfit, hideJobHat);
+        return new Look(v, cloth, glow, eyes, mouth, outfit, hideJobHat, jobHatOverOutfit);
     }
 
     public Look withCloth(int v) {
-        return new Look(shell, v, glow, eyes, mouth, outfit, hideJobHat);
+        return new Look(shell, v, glow, eyes, mouth, outfit, hideJobHat, jobHatOverOutfit);
     }
 
     public Look withGlow(int v) {
-        return new Look(shell, cloth, v, eyes, mouth, outfit, hideJobHat);
+        return new Look(shell, cloth, v, eyes, mouth, outfit, hideJobHat, jobHatOverOutfit);
     }
 
     public Look withEyes(int v) {
-        return new Look(shell, cloth, glow, wrap(v, EYES.size()), mouth, outfit, hideJobHat);
+        return new Look(shell, cloth, glow, wrap(v, EYES.size()), mouth, outfit, hideJobHat, jobHatOverOutfit);
     }
 
     public Look withMouth(int v) {
-        return new Look(shell, cloth, glow, eyes, wrap(v, MOUTHS.size()), outfit, hideJobHat);
+        return new Look(shell, cloth, glow, eyes, wrap(v, MOUTHS.size()), outfit, hideJobHat, jobHatOverOutfit);
     }
 
     public Look withOutfit(int v) {
-        return new Look(shell, cloth, glow, eyes, mouth, v, hideJobHat);
+        return new Look(shell, cloth, glow, eyes, mouth, v, hideJobHat, jobHatOverOutfit);
     }
 
-    /** The profession hat on or off (it only shows with no outfit on). */
+    /** The profession hat on or off in the bare hoodie. */
     public Look withJobHat(boolean show) {
-        return new Look(shell, cloth, glow, eyes, mouth, outfit, !show);
+        return new Look(shell, cloth, glow, eyes, mouth, outfit, !show, jobHatOverOutfit);
+    }
+
+    /** With an outfit on: the job hat in place of the outfit's own hat (the outfit's body stays). */
+    public Look withJobHatOverOutfit(boolean over) {
+        return new Look(shell, cloth, glow, eyes, mouth, outfit, hideJobHat, over);
+    }
+
+    /**
+     * Whether the head shows the hat of the Bubie's job: in the bare hoodie unless turned off, with an outfit only when
+     * picked over the outfit's hat. Each case keeps its own choice, so trying an outfit on never loses the other.
+     */
+    public boolean showsJobHat() {
+        return outfitType() == Outfit.NONE ? !hideJobHat : jobHatOverOutfit;
+    }
+
+    /** The editor's single toggle: the flag of the case being worn. */
+    public Look withShowsJobHat(boolean show) {
+        return outfitType() == Outfit.NONE ? withJobHat(show) : withJobHatOverOutfit(show);
     }
 
     public Look withOutfit(Outfit outfit) {
@@ -154,13 +176,15 @@ public record Look(int shell, int cloth, int glow, int eyes, int mouth, int outf
         tag.putString("Mouth", MOUTHS.get(mouth));
         tag.putString("Outfit", Outfit.byIndex(outfit).id());
         if (hideJobHat) tag.putBoolean("HideJobHat", true);
+        if (jobHatOverOutfit) tag.putBoolean("JobHatOverOutfit", true);
         return tag;
     }
 
     public static Look load(CompoundTag tag) {
         return new Look(indexOf(SHELLS, tag.getStringOr("Shell", "")), indexOf(CLOTHS, tag.getStringOr("Cloth", "")),
                 indexOf(GLOWS, tag.getStringOr("Glow", "")), EYES.indexOf(tag.getStringOr("Eyes", "")), MOUTHS.indexOf(tag.getStringOr("Mouth", "")),
-                Outfit.byId(tag.getStringOr("Outfit", "")).ordinal(), tag.getBooleanOr("HideJobHat", false));
+                Outfit.byId(tag.getStringOr("Outfit", "")).ordinal(), tag.getBooleanOr("HideJobHat", false),
+                tag.getBooleanOr("JobHatOverOutfit", false));
     }
 
     private static int indexOf(List<Swatch> list, String id) {

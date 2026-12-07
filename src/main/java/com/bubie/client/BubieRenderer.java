@@ -71,6 +71,20 @@ public class BubieRenderer extends MobRenderer<BubieEntity, BubieRenderState, Bu
                 ? LookTextures.music(state.look, (bubie.tickCount + bubie.getId()) / 3)
                 : LookTextures.face(state.look, face, blink);
 
+        // At 0 health a Bubie powers down instead of tipping over red: the death ticks drive the screen going off
+        // (FaceLayer) and the droop (BubieModel); vanilla's flip and red tint only see deathTime, so hide it from them.
+        state.shutdownTicks = bubie.deathTime > 0 ? bubie.deathTime + partialTick : -1.0F;
+        if (bubie.deathTime > 0) {
+            state.deathTime = 0;
+            state.hasRedOverlay = false; // powering down, not bleeding
+        }
+        state.crt = editing ? -2 : bubie.crtFrame(partialTick);
+        state.gesturing = false;
+        for (com.bubie.entity.Gesture g : com.bubie.entity.Gesture.values()) {
+            state.gestures[g.ordinal()].copyFrom(bubie.gestureState(g));
+            state.gesturing |= state.gestures[g.ordinal()].isStarted();
+        }
+
         // a balloon with the problem, so you know why it stopped without opening the menu; else the song it plays
         state.balloon = null;
         Status status = bubie.getStatus();
@@ -102,8 +116,11 @@ public class BubieRenderer extends MobRenderer<BubieEntity, BubieRenderState, Bu
 
         @Override
         public void submit(PoseStack pose, SubmitNodeCollector collector, int light, BubieRenderState state, float yRot, float xRot) {
-            if (state.isInvisible || state.faceTexture == null) return;
-            collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.eyes(state.faceTexture), 0xF00000,
+            if (state.isInvisible) return;
+            if (state.crt == -1) return; // the screen is dark
+            Identifier texture = state.crt >= 0 ? LookTextures.crt(state.look, state.crt) : state.faceTexture;
+            if (texture == null) return;
+            collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.eyes(texture), 0xF00000,
                     OverlayTexture.NO_OVERLAY, state.outlineColor);
         }
     }

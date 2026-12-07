@@ -1,6 +1,9 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "bubie:item/bubie"
+    "type": "minecraft:special",
+    "base": "bubie:item/bubie",
+    "model": {
+      "type": "bubie:bubie"
+    }
   }
 }

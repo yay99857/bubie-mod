@@ -1,5 +1,7 @@
 package com.bubie.client;
 
+import com.bubie.Bubie;
+import com.bubie.BubieClientConfig;
 import com.bubie.entity.BubieEntity;
 import com.bubie.entity.CourierMode;
 import com.bubie.entity.DigFilter;
@@ -9,6 +11,7 @@ import com.bubie.entity.MineMode;
 import com.bubie.entity.Mode;
 import com.bubie.entity.Status;
 import com.bubie.entity.WorkArea;
+import com.bubie.compat.BlueprintCompat;
 import com.bubie.item.ChipType;
 import com.bubie.menu.BubieMenu;
 import com.bubie.network.BubieCommandPayload;
@@ -17,10 +20,14 @@ import com.bubie.network.RenamePayload;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -281,6 +288,19 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         hits.add(new Hit(x, y, w, h, null, tip));
     }
 
+    /**
+     * "Show in world": closes the menu and flies the camera out around the Bubie's area, where a click picks its chest
+     * or Station (WorldViewScreen). With the 3D view off in the client config, only outlines it for ten seconds.
+     */
+    private void showInWorld(BubieEntity bubie) {
+        if (!BubieClientConfig.WORLD_VIEW.get() || minecraft == null || minecraft.player == null) {
+            preview(bubie);
+            return;
+        }
+        minecraft.player.closeContainer();
+        minecraft.gui.setScreen(new WorldViewScreen(bubie, maxAreaSide()));
+    }
+
     /** Shows the work area in the world for ten seconds. */
     private static void preview(BubieEntity bubie) {
         bubie.previewUntil = bubie.level().getGameTime() + 200;
@@ -327,26 +347,91 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         }
     }
 
-    /** The job itself: what it is and the options that belong to it (the mode lives in the Status tab). */
+    private static final int STAGE_H = 52, CELL_H = 20, COLS = 4;
+
+    /** The Bubie the Job tab shows, made on the client and never added to the world. */
+    @Nullable
+    private BubieEntity stage;
+
+    /** Every job the menu offers, in its order: no job first. The Builder only where Base Blueprint is installed. */
+    private static List<JobType> pickable() {
+        List<JobType> list = new ArrayList<>();
+        JobType j = JobType.NONE;
+        do {
+            if (j != JobType.BUILDER || BlueprintCompat.loaded()) list.add(j);
+            j = j.step(1);
+        } while (j != JobType.NONE);
+        return list;
+    }
+
+    /**
+     * The Bubie, big and in 3D, wearing the hat of {@code job} and looking at the mouse. Hovering a job in the grid
+     * shows it on the Bubie before it is picked.
+     */
+    private void drawStage(GuiGraphicsExtractor g, BubieEntity bubie, JobType job, int x, int y, int w, int h) {
+        if (minecraft == null || minecraft.level == null) return;
+        if (stage == null || stage.level() != minecraft.level) {
+            stage = Bubie.BUBIE_ENTITY.get().create(minecraft.level, net.minecraft.world.entity.EntitySpawnReason.LOAD);
+            if (stage == null) return;
+        }
+        stage.showAsItem(bubie.getLook(), job, bubie.getMainHandItem());
+        stage.tickCount = (int) (Util.getMillis() / 50L);
+        g.fill(x, y, x + w, y + h, 0x40000000);
+        g.fill(x + 12, y + h - 6, x + w - 12, y + h - 5, 0x30FFFFFF);
+        float look = (float) Math.atan((x + w / 2.0F - (mouseX - leftPos)) / 40.0F);
+        var renderer = minecraft.getEntityRenderDispatcher().getRenderer(stage);
+        var state = renderer.createRenderState(stage, 1.0F);
+        state.shadowPieces.clear();
+        state.outlineColor = 0;
+        if (state instanceof net.minecraft.client.renderer.entity.state.LivingEntityRenderState living) {
+            living.bodyRot = 180.0F + look * 40.0F;
+            living.yRot = 0.0F;
+            living.xRot = 0.0F;
+        }
+        float scale = (h - 12) * 0.85F;
+        Quaternionf pose = new Quaternionf().rotateZ(Mth.PI).rotateX(-0.12F);
+        Quaternionf camera = new Quaternionf().rotateX(-0.12F);
+        // the picture is drawn in screen space (the labels' offset does not apply to it); feet 7 px above the bottom
+        int sx = leftPos + x, sy = topPos + y;
+        Vector3f feet = new Vector3f(0, (h / 2.0F - 7.0F) / scale, 0);
+        g.entity(state, scale, feet, pose, camera, sx, sy, sx + w, sy + h);
+    }
+
+    /**
+     * The job: the Bubie in 3D on top, then one picture per job to pick from (hover to see it on the Bubie, the
+     * tooltip says what it does), then the options that belong to the picked job.
+     */
     private void drawJob(GuiGraphicsExtractor g, BubieEntity bubie, int x, int y) {
         int w = PANEL_W - 8;
         y += 4;
         dummyRows.clear();
-        label(g, Component.translatable("bubie.ui.job"), x, y);
-        y += 10;
         JobType job = bubie.getJob();
-        button(g, x, y, 14, 13, Component.literal("◀"), false, () -> send(BubieCommandPayload.SET_JOB, job.ordinal() - 1), tip("job"));
-        button(g, x + w - 14, y, 14, 13, Component.literal("▶"), false, () -> send(BubieCommandPayload.SET_JOB, job.ordinal() + 1), tip("job"));
-        BubieUi.button(g, theme(), font, x + 15, y, w - 30, 13, Component.translatable(job.key()), true, false);
-        y += 17;
+        // the Dummy's log needs the room, so it gets no 3D stage
+        int stageH = job == JobType.DUMMY ? 0 : STAGE_H;
+        int nameY = y + (stageH > 0 ? stageH + 3 : 0);
+        int gridY = nameY + 13;
+        List<JobType> jobs = pickable();
+        int cw = (w - (COLS - 1)) / COLS;
+        JobType shown = job;
+        for (int i = 0; i < jobs.size(); i++) {
+            if (hover(x + (i % COLS) * (cw + 1), gridY + (i / COLS) * (CELL_H + 1), cw, CELL_H)) shown = jobs.get(i);
+        }
+        if (stageH > 0) drawStage(g, bubie, shown, x, y, w, stageH);
+        Component name = Component.translatable(shown.key());
+        g.text(font, name, x + (w - font.width(name)) / 2, nameY + 2, shown == job ? theme().accentLight() : theme().accent(), false);
+        for (int i = 0; i < jobs.size(); i++) {
+            JobType j = jobs.get(i);
+            int cx = x + (i % COLS) * (cw + 1), cy = gridY + (i / COLS) * (CELL_H + 1);
+            BubieUi.button(g, theme(), font, cx, cy, cw, CELL_H, Component.empty(), j == job, hover(cx, cy, cw, CELL_H));
+            g.item(JobIcons.of(j), cx + (cw - 16) / 2, cy + (CELL_H - 16) / 2);
+            Component tip = Component.translatable(j.key()).append("\n").append(Component.translatable(j.descriptionKey()));
+            hits.add(new Hit(cx, cy, cw, CELL_H, () -> send(BubieCommandPayload.SET_JOB, j.ordinal()), tip));
+        }
+        y = gridY + ((jobs.size() + COLS - 1) / COLS) * (CELL_H + 1) + 3;
         if (job == JobType.DUMMY) {
-            // the log needs the room: what a Dummy is goes in the tooltip of its name
-            hits.add(new Hit(x + 15, y - 17, w - 30, 13, () -> { }, Component.translatable(job.descriptionKey())));
             drawDummyLog(g, bubie, x, y, w);
             return;
         }
-        y = paragraph(g, Component.translatable(job.descriptionKey()), x, y, theme().accentLight());
-        y += 4;
         if (job == JobType.DIGGER) {
             int half = (w - 2) / 2;
             DigFilter[] filters = DigFilter.values();
@@ -357,6 +442,7 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
                         Component.literal(on ? "✔ " : "  ").append(Component.translatable(f.key())), on,
                         () -> send(BubieCommandPayload.TOGGLE_FILTER, f.ordinal()));
             }
+            y += (filters.length + 1) / 2 * 15;
         } else if (job == JobType.MINER) {
             for (MineMode m : MineMode.values()) {
                 button(g, x, y, w, 13, Component.translatable(m.key()), bubie.getMineMode() == m,
@@ -373,7 +459,10 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
                         bubie.getCourierMode() == m, () -> send(BubieCommandPayload.SET_COURIER_MODE, m.ordinal()),
                         Component.translatable(m.tipKey()));
             }
+            y += (modes.length + 1) / 2 * 15;
         }
+        // what the picked job does, when there is room left under its options
+        helpIfFits(g, Component.translatable(job.descriptionKey()), x, y + 2);
     }
 
     /** Rows of the Dummy's log the mouse is over, with their tooltips (filled while drawing). */
@@ -489,7 +578,8 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
         g.text(font, home == null ? Component.translatable("bubie.ui.none") : pos(home), x, y,
                 home == null ? theme().accentDark() : theme().accent(), false);
         y += 16;
-        button(g, x, y, w, 13, Component.translatable("bubie.ui.show"), false, () -> preview(bubie), tip("show"));
+        boolean view = BubieClientConfig.WORLD_VIEW.get();
+        button(g, x, y, w, 13, Component.translatable("bubie.ui.show"), false, () -> showInWorld(bubie), tip(view ? "show_3d" : "show"));
         y += 15;
         if (marked != null) {
             button(g, x, y, w, 13, Component.translatable("bubie.ui.clear_area"), false, () -> send(BubieCommandPayload.CLEAR_AREA, 0), tip("clear_area"));
@@ -518,9 +608,10 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
                 () -> minecraft.gui.setScreen(new LookScreen(this, bubie)));
         y += 17;
 
-        // Follow / Stay / Work in one row: the mode is the first thing you reach for
-        Mode[] modes = Mode.values();
-        int bw = (w - 2) / 3;
+        // Follow / Stay / Work in one row: the mode is the first thing you reach for. Without a job there is no Work.
+        boolean hasJob = bubie.getJob().works();
+        Mode[] modes = hasJob ? Mode.values() : new Mode[]{Mode.FOLLOW, Mode.STAY};
+        int bw = (w - (modes.length - 1)) / modes.length;
         for (int i = 0; i < modes.length; i++) {
             Mode mode = modes[i];
             int bx = x + i * (bw + 1);
@@ -529,6 +620,7 @@ public class BubieScreen extends AbstractContainerScreen<BubieMenu> {
                     tip("mode." + mode.name().toLowerCase()));
         }
         y += 17;
+        if (!hasJob) y = paragraph(g, Component.translatable("bubie.ui.no_job"), x, y, theme().dim()) + 4;
 
         // deliver what it carries to its Station, without leaving the home tab
         if (bubie.getMode() != Mode.WORK && bubie.getHome() != null) {

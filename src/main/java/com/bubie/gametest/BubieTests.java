@@ -28,7 +28,8 @@ import java.util.function.Consumer;
 public final class BubieTests {
     static final List<Class<?>> CLASSES = List.of(AccessGameTests.class, AreaGameTests.class, DriveGameTests.class, BubieGameTests.class, BuilderGameTests.class,
             CourierGameTests.class, DjGameTests.class, DummyGameTests.class, GuardGameTests.class, JobHatGameTests.class, PackCompatGameTests.class, PerfGameTests.class,
-            PickupGameTests.class, TeamGameTests.class, TrackerGameTests.class);
+            PickupGameTests.class, TeamGameTests.class, TrackerGameTests.class, NoJobGameTests.class, TunnelGameTests.class,
+            WorldViewGameTests.class);
 
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS =
             DeferredRegister.create(Registries.TEST_FUNCTION, Bubie.MOD_ID);

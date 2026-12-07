@@ -3,7 +3,6 @@ package com.bubie.entity.ai;
 import com.bubie.Bubie;
 import com.bubie.BubieConfig;
 import com.bubie.entity.BubieEntity;
-import com.bubie.entity.JobType;
 import com.bubie.entity.Mode;
 import com.bubie.entity.Status;
 import net.minecraft.core.BlockPos;
@@ -12,20 +11,18 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import java.util.EnumSet;
 
 /**
- * A working Bubie with a station goes home when its battery is low, at night (if the server allows it) or when it has
- * nothing to do and is not full: an idle Bubie might as well top up instead of standing in the field. It stays there
- * until it is charged (and it is day again). The station does the charging.
+ * A Bubie in Work mode with a station goes home only when its battery is almost empty (under 5%), whether it is busy
+ * or has nothing left to do. It never stops for the time of day: a Bubie deep in a cave has no use for a bedtime. It
+ * stays there until it is charged; the station does the charging.
  */
 public class RestGoal extends Goal {
-    /** Below this it comes home to charge. */
-    private static final float COME_HOME = 0.1F;
-    /** An idle Bubie tops up when it is under this. */
-    private static final float TOP_UP_BELOW = 0.80F;
+    /** Below this it stops working and comes home to charge. */
+    private static final float COME_HOME = 0.05F;
     /** It is done charging at this. */
     private static final float CHARGED = 0.95F;
     /** A station that has not moved the needle for this long is out of fuel: let the Bubie go back to work. */
     private static final int NO_POWER_TICKS = 100;
-    /** Cooldown before retrying an unpowered station for charging/top-up. */
+    /** Cooldown before retrying an unpowered station for charging. */
     private static final int NO_POWER_COOLDOWN = 400;
 
     private final BubieEntity bubie;
@@ -42,11 +39,6 @@ public class RestGoal extends Goal {
         return BubieConfig.REQUIRE_ENERGY.get() && bubie.energyFraction() < below;
     }
 
-    private boolean night() {
-        // the Guard's work is the night
-        return BubieConfig.REST_AT_NIGHT.get() && bubie.level().isDarkOutside() && bubie.getJob() != JobType.GUARD && !bubie.isDummy();
-    }
-
     /** With a Station (in this world) to charge at. */
     private boolean homeExists() {
         BlockPos h = bubie.getHome();
@@ -54,19 +46,11 @@ public class RestGoal extends Goal {
                 && bubie.level().getBlockState(h).is(Bubie.STATION.get());
     }
 
-    /** Nothing left to do and not full: worth a trip to the station. */
-    private boolean idleNeedsTopUp() {
-        if (!BubieConfig.REQUIRE_ENERGY.get()) return false;
-        Status s = bubie.getStatus();
-        return (s == Status.NOTHING_TO_DO || s == Status.DONE) && bubie.energyFraction() < TOP_UP_BELOW;
-    }
-
     @Override
     public boolean canUse() {
         if (bubie.getMode() != Mode.WORK || !homeExists()) return false;
-        if (night()) return true;
         if (bubie.level().getGameTime() < noPowerUntil) return false;
-        return lowBattery(COME_HOME) || idleNeedsTopUp();
+        return lowBattery(COME_HOME);
     }
 
     @Override
@@ -81,7 +65,7 @@ public class RestGoal extends Goal {
             }
             return true;
         }
-        return night();
+        return false;
     }
 
     @Override
@@ -96,6 +80,11 @@ public class RestGoal extends Goal {
     @Override
     public void stop() {
         bubie.getNavigation().stop();
+        // fully charged at home: a good stretch before going back to work
+        if (home != null && bubie.energyFraction() >= CHARGED
+                && bubie.distanceToSqr(home.getX() + 0.5, home.getY(), home.getZ() + 0.5) <= 3 * 3) {
+            bubie.playGesture(com.bubie.entity.Gesture.STRETCH);
+        }
     }
 
     @Override

@@ -146,6 +146,10 @@ public class Bubie {
                         com.bubie.network.BubieInfoRequestPayload::handle)
                 .playToClient(com.bubie.network.BubieInfoPayload.TYPE, com.bubie.network.BubieInfoPayload.STREAM_CODEC,
                         com.bubie.network.BubieInfoPayload::handle)
+                .playToServer(com.bubie.network.PickTargetPayload.TYPE, com.bubie.network.PickTargetPayload.STREAM_CODEC,
+                        com.bubie.network.PickTargetPayload::handle)
+                .playToServer(com.bubie.network.PickAreaPayload.TYPE, com.bubie.network.PickAreaPayload.STREAM_CODEC,
+                        com.bubie.network.PickAreaPayload::handle)
                 .playToClient(com.bubie.network.DummyLogPayload.TYPE, com.bubie.network.DummyLogPayload.STREAM_CODEC,
                         com.bubie.network.DummyLogPayload::handle));
         modBus.addListener(StationChunks::register);

@@ -130,7 +130,8 @@ public class ClipboardItem extends Item {
         if (area != null) bubie.setArea(area);
         if (s.chest() != null) bubie.setChest(s.chest());
         if (s.home() != null) bubie.setHome(s.home());
-        if (area != null || s.home() != null) bubie.setMode(Mode.WORK);
+        // a Bubie without a job keeps following or staying: the area waits for the job chosen in its menu
+        if ((area != null || s.home() != null) && bubie.getJob().works()) bubie.setMode(Mode.WORK);
         bubie.showMood(Face.HAPPY, 40);
         bubie.playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8F, 1.8F);
         say(player, Component.translatable("bubie.clipboard.applied", bubie.getDisplayName(),

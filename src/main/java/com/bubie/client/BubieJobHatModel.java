@@ -104,7 +104,8 @@ public class BubieJobHatModel extends EntityModel<BubieRenderState> {
     @Override
     public void setupAnim(BubieRenderState state) {
         super.setupAnim(state);
-        BubieOutfitModel.poseHead(head, state);
+        if (state.headPose != null) head.loadPose(state.headPose);
+        else BubieOutfitModel.poseHead(head, state);
         hat.getAllParts().forEach(part -> part.visible = false);
         hat.visible = true;
         if (lampOnly) {

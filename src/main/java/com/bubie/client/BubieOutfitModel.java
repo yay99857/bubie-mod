@@ -97,17 +97,23 @@ public class BubieOutfitModel extends EntityModel<BubieRenderState> {
     public void setupAnim(BubieRenderState state) {
         super.setupAnim(state);
         Outfit outfit = state.look.outfitType();
-        santaHat.visible = outfit == Outfit.SANTA;
-        elfHat.visible = outfit == Outfit.ELF;
+        // with the job hat over it, the outfit's head pieces stay hidden; its body pieces stay
+        santaHat.visible = outfit == Outfit.SANTA && !state.bareHead;
+        elfHat.visible = outfit == Outfit.ELF && !state.bareHead;
         elfCollar.visible = outfit == Outfit.ELF;
-        maidBand.visible = outfit == Outfit.MAID;
+        maidBand.visible = outfit == Outfit.MAID && !state.bareHead;
 
-        // mirror head & torso pose from BubieModel
-        poseHead(head, state);
-        if (state.mode == Mode.STAY) torso.y += 3.0F;
-        if (state.face == Face.MUSIC) torso.zRot = Mth.sin(state.ageInTicks * Mth.PI / 5.0F * 0.5F) * 0.05F;
-        if (state.swingAnimation > 0.0F) {
-            torso.yRot = Mth.sin(state.swingAnimation * Mth.PI) * 0.15F;
+        // the head and torso where BubieModel put them this frame (gestures, swings and all)
+        if (state.headPose != null && state.torsoPose != null) {
+            head.loadPose(state.headPose);
+            torso.loadPose(state.torsoPose);
+        } else {
+            poseHead(head, state);
+            if (state.mode == Mode.STAY) torso.y += 3.0F;
+            if (state.face == Face.MUSIC) torso.zRot = Mth.sin(state.ageInTicks * Mth.PI / 5.0F * 0.5F) * 0.05F;
+            if (state.swingAnimation > 0.0F) {
+                torso.yRot = Mth.sin(state.swingAnimation * Mth.PI) * 0.15F;
+            }
         }
 
         float walk = Math.min(1.0F, state.walkAnimationSpeed * 1.4F);

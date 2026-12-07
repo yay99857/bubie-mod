@@ -39,6 +39,29 @@ public class JobHatGameTests {
         helper.succeed();
     }
 
+    /**
+     * With an outfit on, the job hat can take the place of the outfit's hat: the flag rides in bit 28 and the save, an
+     * older int keeps the outfit's hat, and each case (hoodie, outfit) keeps its own choice.
+     */
+    @BubieTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
+    public static void jobHatOverOutfitSurvivesPackAndSave(GameTestHelper helper) {
+        Look maid = new Look(2, 3, 1, 4, 5).withOutfit(com.bubie.entity.Outfit.MAID);
+        helper.assertTrue(!maid.showsJobHat(), "an outfit wears its own hat by default");
+        Look over = maid.withShowsJobHat(true);
+        helper.assertTrue(over.showsJobHat() && over.jobHatOverOutfit(), "the toggle puts the job hat over the outfit");
+        helper.assertTrue(!over.hideJobHat(), "without touching the hoodie's choice");
+        Look read = Look.unpack(over.pack());
+        helper.assertTrue(read.equals(over), "the flag packs in bit 28 without moving the rest: " + read);
+        helper.assertTrue(Look.load(over.save()).equals(over), "and survives a save");
+        helper.assertTrue(Look.unpack(over.pack() & ~(1 << 28)).equals(maid), "an int from before the flag keeps the outfit's hat");
+
+        Look hiddenInHoodie = new Look(2, 3, 1, 4, 5).withJobHat(false);
+        Look dressed = hiddenInHoodie.withOutfit(com.bubie.entity.Outfit.SANTA).withShowsJobHat(true);
+        helper.assertTrue(dressed.showsJobHat(), "the job hat over Santa's hat");
+        helper.assertTrue(!dressed.withOutfit(0).showsJobHat(), "back in the hoodie the hat is still off");
+        helper.succeed();
+    }
+
     /** The atlas the hat model maps into is there and 128x128 (BubieJobHatModel's texture size). */
     @BubieTest(template = BubieGameTests.FIELD, timeoutTicks = 20)
     public static void jobHatAtlasIs128(GameTestHelper helper) throws Exception {

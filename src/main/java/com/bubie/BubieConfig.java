@@ -15,7 +15,6 @@ public final class BubieConfig {
     public static final ModConfigSpec.DoubleValue BREAK_SPEED;
     public static final ModConfigSpec.IntValue AREA_SIZE;
     public static final ModConfigSpec.IntValue SCAN_PER_TICK;
-    public static final ModConfigSpec.BooleanValue REST_AT_NIGHT;
     public static final ModConfigSpec.BooleanValue STATION_LOADS_CHUNKS;
     public static final ModConfigSpec.BooleanValue TELEPORT_WHEN_STUCK;
     public static final ModConfigSpec.IntValue HOME_RADIUS;
@@ -43,8 +42,6 @@ public final class BubieConfig {
                 .defineInRange("areaSize", 32, 4, 256);
         SCAN_PER_TICK = b.comment("Blocks each Bubie may inspect per tick while looking for work (performance).")
                 .defineInRange("scanPerTick", 512, 16, 65536);
-        REST_AT_NIGHT = b.comment("Bubies with a station go home at night and rest until morning.")
-                .define("restAtNight", true);
         STATION_LOADS_CHUNKS = b.comment("A Bubie Station keeps the 3x3 chunks around it loaded, so Bubies work while you are away.")
                 .define("stationLoadsChunks", false);
         TELEPORT_WHEN_STUCK = b.comment("A Bubie that cannot walk back to its chest or station (e.g. from the bottom of a sand pit) teleports there.")

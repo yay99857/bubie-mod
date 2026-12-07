@@ -13,8 +13,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 
 /**
- * Draws the 3D pieces of the worn outfit on top of the Bubie model, or with no outfit on, the hat of its job. A chosen
- * outfit always wins over the job hat (the two would clip), and the look editor can turn the job hat off.
+ * Draws the 3D pieces of the worn outfit, or with no outfit on, the hat of the Bubie's job. Their head and torso take
+ * the pose the animated Bubie model has this frame, so hats sit on the monitor and collars on the body through every
+ * pose. An outfit wears its own hat unless the look editor puts the job hat over it (then the outfit's head pieces
+ * are hidden, the two would clip, and its body stays); in the bare hoodie the job hat shows unless turned off.
  */
 public class OutfitLayer extends RenderLayer<BubieRenderState, BubieModel> {
     /** Every profession hat lives in this one atlas (tools/gen_textures.py). */
@@ -33,14 +35,18 @@ public class OutfitLayer extends RenderLayer<BubieRenderState, BubieModel> {
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector collector, int light, BubieRenderState state, float yRot, float xRot) {
         if (state.isInvisible) return;
+        // the parent model was just posed for this Bubie: the outfit and the hat copy its head and torso
+        state.headPose = getParentModel().head().storePose();
+        state.torsoPose = getParentModel().torso().storePose();
         Outfit outfit = state.look.outfitType();
-        if (outfit != Outfit.NONE) {
-            if (outfit.texture3d() == null) return;
+        // a job without a hat never leaves the head bare: the outfit keeps its own hat then
+        boolean jobHat = state.look.showsJobHat() && BubieJobHatModel.hasHat(state.job);
+        state.bareHead = jobHat;
+        if (outfit != Outfit.NONE && outfit.texture3d() != null) {
             collector.order(1).submitModel(model, state, pose, model.renderType(outfit.texture3d()),
                     light, OverlayTexture.NO_OVERLAY, state.outlineColor);
-            return;
         }
-        if (state.look.hideJobHat() || !BubieJobHatModel.hasHat(state.job)) return;
+        if (!jobHat) return;
         // the hat flashes red with the Bubie when it is hit (a Dummy is hit a lot)
         int overlay = LivingEntityRenderer.getOverlayCoords(state, 0.0F);
         collector.order(1).submitModel(hats, state, pose, hats.renderType(JOB_HATS), light, overlay, state.outlineColor);

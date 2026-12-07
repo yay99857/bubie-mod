@@ -23,6 +23,12 @@ public final class ClientSetup {
     private ClientSetup() {
     }
 
+    /** The Bubie item draws the Bubie folded into it, in 3D (see {@link BubieItemRenderer}, items/bubie.json). */
+    @SubscribeEvent
+    static void itemRenderers(net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent event) {
+        event.register(Bubie.id("bubie"), BubieItemRenderer.Unbaked.MAP_CODEC);
+    }
+
     @SubscribeEvent
     static void keys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
         event.registerCategory(KEYS);

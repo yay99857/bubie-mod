@@ -91,9 +91,13 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Byte> DATA_MODE = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_JOB = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_MINE_MODE = define(EntityDataSerializers.BYTE);
+    /** The way the Miner's tunnel goes (a Direction's 3D data value), or -1: along the area's long side. */
+    private static final EntityDataAccessor<Byte> DATA_TUNNEL_DIR = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_COURIER_MODE = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_FILTER = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_FACE = define(EntityDataSerializers.BYTE);
+    /** Just placed and powering on: players who see it start the BOOT gesture themselves (no event to miss). */
+    private static final EntityDataAccessor<Boolean> DATA_BOOTING = define(EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> DATA_STATUS = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_UNLOCKED = define(EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> DATA_ENERGY = define(EntityDataSerializers.INT);
@@ -145,6 +149,23 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     @Nullable
     public Look previewLook;
 
+    // ---------------------------------------------------------------- gestures (client: animation; server: timing)
+    private final net.minecraft.world.entity.AnimationState[] gestureStates = new net.minecraft.world.entity.AnimationState[Gesture.values().length];
+    {
+        for (int i = 0; i < gestureStates.length; i++) gestureStates[i] = new net.minecraft.world.entity.AnimationState();
+    }
+    /** Client: the gesture playing now and the tick it started. */
+    @Nullable
+    private Gesture gesture;
+    private int gestureStart;
+    /** Server: when the last gesture was sent (reactions and fidgets don't pile up), and one waiting to be sent. */
+    private int lastGestureTick = -1000;
+    private int bootTicks;
+    /** Client: this player already started the boot of this Bubie. */
+    private boolean bootSeen;
+    /** Client: ticks into shutting down (the vanilla death ticks), or -1; set by the renderer each frame. */
+    public float shutdownTicks = -1;
+
     public BubieEntity(EntityType<? extends BubieEntity> type, Level level) {
         super(type, level);
         setPersistenceRequired();
@@ -193,11 +214,13 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         super.defineSynchedData(builder);
         builder.define(DATA_OWNER, Optional.empty());
         builder.define(DATA_MODE, (byte) Mode.FOLLOW.ordinal());
-        builder.define(DATA_JOB, (byte) JobType.LUMBERJACK.ordinal());
+        builder.define(DATA_JOB, (byte) JobType.NONE.ordinal());
         builder.define(DATA_MINE_MODE, (byte) MineMode.VEIN.ordinal());
+        builder.define(DATA_TUNNEL_DIR, (byte) -1);
         builder.define(DATA_COURIER_MODE, (byte) CourierMode.GATHER.ordinal());
         builder.define(DATA_FILTER, (byte) DigFilter.ALL);
         builder.define(DATA_FACE, (byte) Face.IDLE.ordinal());
+        builder.define(DATA_BOOTING, false);
         builder.define(DATA_STATUS, (byte) Status.IDLE.ordinal());
         builder.define(DATA_UNLOCKED, (byte) BASE_STORAGE);
         builder.define(DATA_ENERGY, 0);
@@ -317,8 +340,9 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         }
     }
 
+    /** Work mode needs a job: a Bubie with {@link JobType#NONE} only follows or stays. */
     public void setMode(Mode mode) {
-        if (mode == getMode()) return;
+        if (mode == getMode() || (mode == Mode.WORK && !getJob().works())) return;
         entityData.set(DATA_MODE, (byte) mode.ordinal());
         getNavigation().stop();
         runner.reset();
@@ -333,10 +357,26 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         entityData.set(DATA_JOB, (byte) job.ordinal());
         updateCarriedPreview();
         runner.reset();
+        // taking its job away while it works: it comes back to follow
+        if (!job.works() && getMode() == Mode.WORK) setMode(Mode.FOLLOW);
     }
 
     public MineMode getMineMode() {
         return MineMode.byId(entityData.get(DATA_MINE_MODE));
+    }
+
+    /** Which way the Miner's tunnel goes, as drawn in the 3D view; null: along the area's long side. */
+    @Nullable
+    public Direction getTunnelDir() {
+        int id = entityData.get(DATA_TUNNEL_DIR);
+        return id < 2 || id > 5 ? null : Direction.from3DDataValue(id);
+    }
+
+    public void setTunnelDir(@Nullable Direction dir) {
+        byte id = (byte) (dir == null || !dir.getAxis().isHorizontal() ? -1 : dir.get3DDataValue());
+        if (id == entityData.get(DATA_TUNNEL_DIR)) return;
+        entityData.set(DATA_TUNNEL_DIR, id);
+        runner.reset();
     }
 
     public void setMineMode(MineMode mode) {
@@ -377,7 +417,176 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     }
 
     public void setStatus(Status status) {
+        Status old = getStatus();
         entityData.set(DATA_STATUS, (byte) status.ordinal());
+        if (old == status || level().isClientSide() || tickCount - lastGestureTick < 100) return;
+        if (status == Status.DONE) playGesture(Gesture.CELEBRATE);
+        else if (status.problem && !old.problem) playGesture(Gesture.SHRUG);
+    }
+
+    /** A tool swing long enough to read each job's motion (vanilla's is 6 ticks); both sides know the job. */
+    public int getCurrentSwingDuration() {
+        return switch (getJob()) {
+            case LUMBERJACK, FARMER, RANCHER -> 12;
+            case DIGGER -> 10;
+            case MINER, QUARRY -> 8;
+            default -> net.minecraft.world.item.component.SwingAnimation.DEFAULT.duration();
+        };
+    }
+
+    @Override
+    public void swingForAttack(net.minecraft.world.InteractionHand hand) {
+        net.minecraft.world.item.component.SwingAnimation item = getItemInHand(hand).getAttackAnimation();
+        swing(hand, new net.minecraft.world.item.component.SwingAnimation(item.type(), getCurrentSwingDuration()), false);
+    }
+
+    /** Server: plays a gesture for every player around (a one-byte entity event). */
+    public void playGesture(Gesture g) {
+        if (level().isClientSide()) return;
+        lastGestureTick = tickCount;
+        level().broadcastEntityEvent(this, g.event());
+        // the screen goes with the body: ^^ when celebrating, 404 on a shrug, eyes shut for a good stretch
+        switch (g) {
+            case CELEBRATE -> showMood(Face.HAPPY, g.ticks);
+            case SHRUG -> showMood(Face.ERROR, g.ticks);
+            case STRETCH -> showMood(Face.SLEEP, g.ticks);
+            default -> {
+            }
+        }
+    }
+
+    /**
+     * Server: just placed, it powers on. A flag rather than an event: the event would reach the players before they
+     * have the Bubie; with the flag they start BOOT themselves the moment it appears, dark and slumped.
+     */
+    public void startBoot() {
+        entityData.set(DATA_BOOTING, true);
+        bootTicks = Gesture.BOOT.ticks + 10;
+        lastGestureTick = tickCount;
+    }
+
+    public boolean isBooting() {
+        return entityData.get(DATA_BOOTING);
+    }
+
+    /** Client: starts a gesture here only (for the boot flag). */
+    private void startGestureLocally(Gesture g) {
+        for (var state : gestureStates) state.stop();
+        gestureStates[g.ordinal()].start(tickCount);
+        gesture = g;
+        gestureStart = tickCount;
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        Gesture g = Gesture.byEvent(id);
+        if (g == null) {
+            super.handleEntityEvent(id);
+            return;
+        }
+        startGestureLocally(g);
+    }
+
+    /** Client: the animation state of one gesture, for the model. */
+    public net.minecraft.world.entity.AnimationState gestureState(Gesture g) {
+        return gestureStates[g.ordinal()];
+    }
+
+    /**
+     * Client: which picture the CRT screen shows while powering on or off. -2 = the normal face, -1 = dark, 0..6 = a
+     * frame of LookTextures.crt (0 a dot, 2 a line, 4 a band of picture, 6 the picture with scanlines).
+     */
+    public int crtFrame(float partialTick) {
+        if (shutdownTicks >= 0) {
+            // the picture collapses to a line, the line to a dot, then dark
+            int i = (int) (shutdownTicks / 2.0F);
+            return i < CRT_OFF.length ? CRT_OFF[i] : -1;
+        }
+        if (isBooting() && !bootSeen) return -1; // placed, not started here yet: still dark
+        if (gesture == Gesture.BOOT) {
+            float t = tickCount - gestureStart + partialTick;
+            if (t < 10) return -1;
+            int i = (int) ((t - 10) / 2.0F);
+            return i < CRT_ON.length ? CRT_ON[i] : -2;
+        }
+        return -2;
+    }
+
+    private static final int[] CRT_ON = {0, 1, 2, 3, 4, 5, 6};
+
+    // ---------------------------------------------------------------- gesture sounds and particles (client only)
+
+    /** Powering on: three rising beeps as the picture opens, and sparks at the flash. */
+    private void bootEffects() {
+        if (gesture != Gesture.BOOT) return;
+        int t = tickCount - gestureStart;
+        if (t == 10 || t == 13 || t == 16) beep(t == 10 ? 0.9F : t == 13 ? 1.2F : 1.6F);
+        if (t == 20) {
+            for (int i = 0; i < 8; i++) {
+                level().addParticle(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+                        getX() + (random.nextDouble() - 0.5) * 0.8, getY() + 0.75 + random.nextDouble() * 0.3,
+                        getZ() + (random.nextDouble() - 0.5) * 0.8, 0, 0.05, 0);
+            }
+        }
+    }
+
+    private void beep(float pitch) {
+        level().playLocalSound(getX(), getY() + 0.7, getZ(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.NEUTRAL,
+                0.5F, pitch, false);
+    }
+
+    /** Powering down: a falling "piu" with the picture, a wisp of smoke once it is dark. */
+    @Override
+    protected void tickDeath() {
+        super.tickDeath();
+        if (!level().isClientSide()) return;
+        if (deathTime == 1 || deathTime == 4 || deathTime == 7) beep(deathTime == 1 ? 1.4F : deathTime == 4 ? 1.0F : 0.6F);
+        if (deathTime == 14) {
+            level().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE, getX(), getY() + 1.0, getZ(), 0, 0.03, 0);
+        }
+    }
+
+    /** The moment of each job's swing where something flies: wood chips off the axe, dirt off the shovel. */
+    private void swingEffects() {
+        LivingEntity.SwingDescription swing = getCurrentSwing();
+        if (swing == null) return;
+        JobType job = getJob();
+        int at = job == JobType.LUMBERJACK ? 6 : job == JobType.DIGGER ? 7 : -1;
+        if (at < 0 || Math.round(getSwingAnimation(1.0F) * swing.durationTicks()) != at) return;
+        Direction facing = getDirection();
+        BlockPos front = blockPosition().relative(facing);
+        net.minecraft.world.level.block.state.BlockState state;
+        if (job == JobType.LUMBERJACK) {
+            state = level().getBlockState(front.above());
+            if (!state.is(net.minecraft.tags.BlockTags.LOGS)) state = level().getBlockState(front);
+            if (!state.is(net.minecraft.tags.BlockTags.LOGS)) state = net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState();
+        } else {
+            state = level().getBlockState(front.below());
+            if (state.isAir()) state = level().getBlockState(blockPosition().below());
+            if (state.isAir()) return;
+        }
+        var particle = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, state);
+        double fx = getX() + facing.getStepX() * 0.5, fz = getZ() + facing.getStepZ() * 0.5;
+        for (int i = 0; i < 6; i++) {
+            // chips fly out from the blade; dirt is tossed back over the right shoulder
+            double up = job == JobType.DIGGER ? 0.35 : 0.15;
+            double back = job == JobType.DIGGER ? -0.25 : 0.1;
+            level().addParticle(particle, fx, getY() + (job == JobType.DIGGER ? 0.3 : 0.6), fz,
+                    facing.getStepX() * back + (random.nextDouble() - 0.5) * 0.2, up + random.nextDouble() * 0.1,
+                    facing.getStepZ() * back + (random.nextDouble() - 0.5) * 0.2);
+        }
+    }
+    private static final int[] CRT_OFF = {6, 5, 4, 3, 2, 1, 0};
+
+    /** Server, once a second: now and then an idle Bubie looks around. */
+    private void fidget() {
+        if (tickCount % 20 != 0 || tickCount - lastGestureTick < 200 || getFace() != Face.IDLE) return;
+        Status st = getStatus();
+        boolean idle = st == Status.IDLE || st == Status.STAYING || st == Status.FOLLOWING || st == Status.NOTHING_TO_DO
+                || st == Status.DONE;
+        if (!idle || getNavigation().isInProgress() || getDeltaMovement().horizontalDistanceSqr() > 1.0E-4) return;
+        if (random.nextInt(12) != 0) return;
+        playGesture(Gesture.LOOK_AROUND);
     }
 
     public int getUnlockedSlots() {
@@ -421,9 +630,11 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         return min.isPresent() && max.isPresent() ? new WorkArea(min.get(), max.get()) : null;
     }
 
+    /** A new area forgets the tunnel's direction: the 3D view sets it again right after, the Clipboard doesn't. */
     public void setArea(@Nullable WorkArea area) {
         entityData.set(DATA_AREA_MIN, area == null ? Optional.empty() : Optional.of(area.min()));
         entityData.set(DATA_AREA_MAX, area == null ? Optional.empty() : Optional.of(area.max()));
+        entityData.set(DATA_TUNNEL_DIR, (byte) -1);
         runner.reset();
     }
 
@@ -633,6 +844,16 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     /** The look to draw: what the editor is trying on, else the saved one. */
     public Look getLook() {
         return previewLook != null ? previewLook : getSavedLook();
+    }
+
+    /**
+     * Client only: dresses a Bubie that is never added to the world as the one folded into an item (its look, its job
+     * for the hat, its tool), for the item's 3D icon. Sets the synced values directly, so no job logic runs.
+     */
+    public void showAsItem(Look look, JobType job, ItemStack tool) {
+        previewLook = look;
+        entityData.set(DATA_JOB, (byte) job.ordinal());
+        setItemSlot(EquipmentSlot.MAINHAND, tool);
     }
 
     public Look getSavedLook() {
@@ -883,7 +1104,21 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level().isClientSide()) return;
+        if (level().isClientSide()) {
+            if (isBooting() && !bootSeen) {
+                bootSeen = true;
+                startGestureLocally(Gesture.BOOT);
+            }
+            bootEffects();
+            swingEffects();
+            if (gesture != null && tickCount - gestureStart > gesture.ticks) {
+                gestureStates[gesture.ordinal()].stop();
+                gesture = null;
+            }
+            return;
+        }
+        if (bootTicks > 0 && --bootTicks == 0) entityData.set(DATA_BOOTING, false);
+        fidget();
         setAirSupply(getMaxAirSupply()); // no lungs
         if (moodTicks > 0) moodTicks--;
         dj.tick();
@@ -1178,6 +1413,7 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         tag.putByte("Mode", (byte) getMode().ordinal());
         tag.putByte("Job", (byte) getJob().ordinal());
         tag.putByte("MineMode", (byte) getMineMode().ordinal());
+        tag.putByte("TunnelDir", entityData.get(DATA_TUNNEL_DIR));
         tag.putByte("CourierMode", (byte) getCourierMode().ordinal());
         tag.putByte("DigFilter", (byte) getDigFilter());
         tag.putByte("Radius", entityData.get(DATA_RADIUS));
@@ -1219,6 +1455,7 @@ public class BubieEntity extends PathfinderMob implements OwnableEntity {
         WorkArea area = tag.contains("Area") ? WorkArea.load(tag.getCompoundOrEmpty("Area")) : null;
         entityData.set(DATA_AREA_MIN, area == null ? Optional.empty() : Optional.of(area.min()));
         entityData.set(DATA_AREA_MAX, area == null ? Optional.empty() : Optional.of(area.max()));
+        entityData.set(DATA_TUNNEL_DIR, tag.getByteOr("TunnelDir", (byte) -1));
         setChest(tag.contains("Chest") ? BlockPos.of(tag.getLongOr("Chest", 0L)) : null);
         setHome(tag.contains("Home") ? BlockPos.of(tag.getLongOr("Home", 0L)) : null,
                 tag.contains("HomeDim") ? tag.getStringOr("HomeDim", "") : null);
