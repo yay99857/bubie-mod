@@ -29,6 +29,7 @@ public class NoJobGameTests {
         helper.assertTrue(bubie.getMode() == Mode.FOLLOW, "Work needs a job, got " + bubie.getMode());
         bubie.setMode(Mode.STAY);
         helper.assertTrue(bubie.getMode() == Mode.STAY, "Stay is fine, got " + bubie.getMode());
+        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 
@@ -40,6 +41,7 @@ public class NoJobGameTests {
         helper.assertTrue(bubie.getMode() == Mode.WORK, "with a job it works, got " + bubie.getMode());
         bubie.setJob(JobType.NONE);
         helper.assertTrue(bubie.getMode() == Mode.FOLLOW, "without it, it follows again, got " + bubie.getMode());
+        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 
@@ -54,6 +56,7 @@ public class NoJobGameTests {
         helper.assertTrue(JobType.LUMBERJACK.step(-1) == JobType.NONE, "and back");
         helper.assertTrue(JobType.NONE.step(-1) == JobType.DUMMY, "and round to the last job");
         helper.assertTrue(JobType.DUMMY.step(1) == JobType.NONE, "and from the last job to None");
+        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 }

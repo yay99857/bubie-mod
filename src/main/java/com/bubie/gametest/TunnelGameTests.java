@@ -43,6 +43,7 @@ public class TunnelGameTests {
         helper.assertTrue(north.floors().get(0).equals(new BlockPos(4, 0, 4)), "north starts at the south edge, got " + north.floors().get(0));
         helper.assertTrue(north.floors().contains(new BlockPos(0, 0, 0)) && north.floors().contains(new BlockPos(9, 0, 0)),
                 "its branch at z = 0 reaches both sides");
+        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 
@@ -53,6 +54,7 @@ public class TunnelGameTests {
         helper.assertTrue(auto.forward() == Direction.EAST, "along X, the long side, got " + auto.forward());
         helper.assertTrue(auto.floors().get(0).equals(new BlockPos(0, 0, 2)), "from the lowest corner, got " + auto.floors().get(0));
         helper.assertTrue(auto.torches().contains(new BlockPos(4, 0, 2)), "a torch at the 5th block");
+        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 
@@ -65,6 +67,7 @@ public class TunnelGameTests {
                 helper.assertTrue(even.contains(floor), "going " + dir + ", " + floor + " is outside the area");
             }
         }
+        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 
@@ -84,6 +87,7 @@ public class TunnelGameTests {
         helper.assertTrue(bubie.getTunnelDir() == Direction.WEST, "going west, got " + bubie.getTunnelDir());
         bubie.setArea(WorkArea.of(helper.absolutePos(new BlockPos(2, 1, 5)), helper.absolutePos(new BlockPos(12, 2, 9))));
         helper.assertTrue(bubie.getTunnelDir() == null, "a new area without a direction goes along its long side");
+        helper.killAllEntities(); // a Bubie left standing works on into the next tests (1.20.1 runs them side by side)
         helper.succeed();
     }
 
