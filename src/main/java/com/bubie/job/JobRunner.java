@@ -68,6 +68,10 @@ public class JobRunner {
     private BlockPos target;
     @Nullable
     private ItemEntity itemTarget;
+    /** The bank a floating {@link #itemTarget} is reached from. */
+    private ItemEntity shoreFor;
+    @Nullable
+    private BlockPos shore;
     private float progress, effort;
     private int stateTicks, lastStage = -1;
     private boolean fluidsChecked;
@@ -545,6 +549,30 @@ public class JobRunner {
         return best;
     }
 
+    /** The dry, walkable block closest to the Bubie from which it can reach a drop floating in water. */
+    @Nullable
+    private BlockPos shoreNear(ItemEntity item) {
+        BlockPos center = item.blockPosition();
+        BlockPos best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-2, -2, -2), center.offset(2, 1, 2))) {
+            double dx = pos.getX() + 0.5 - item.getX(), dz = pos.getZ() + 0.5 - item.getZ();
+            if (dx * dx + dz * dz > 1.5 * 1.5) continue; // close enough for the arms (see BubieEntity.withinGrab)
+            if (!level().getFluidState(pos).isEmpty() || !level().getFluidState(pos.above()).isEmpty()) continue;
+            if (!level().getBlockState(pos).getCollisionShape(level(), pos).isEmpty()
+                    || !level().getBlockState(pos.above()).getCollisionShape(level(), pos.above()).isEmpty()) continue;
+            BlockPos below = pos.below();
+            if (level().getBlockState(below).getCollisionShape(level(), below).isEmpty()
+                    || !level().getFluidState(below).isEmpty()) continue;
+            double d = pos.distSqr(bubie.blockPosition());
+            if (d < bestDist) {
+                bestDist = d;
+                best = pos.immutable();
+            }
+        }
+        return best;
+    }
+
     private boolean skipped(ItemEntity item) {
         Long until = skippedItems.get(item.getId());
         if (until == null) return false;
@@ -559,7 +587,7 @@ public class JobRunner {
      */
     private boolean outOfReachDrop(ItemEntity item) {
         if (item.getY() - bubie.getY() > 2.2) return true;
-        if (item.onGround()) return false;
+        if (item.onGround() || item.isInWater()) return false; // a drop floating on water stays there
         BlockPos below = item.blockPosition().below();
         for (int i = 0; i < 2; i++) {
             if (!level().getBlockState(below).getCollisionShape(level(), below).isEmpty()) return false;
@@ -632,7 +660,22 @@ public class JobRunner {
             }
             double dx = itemTarget.getX() - bubie.getX(), dz = itemTarget.getZ() - bubie.getZ();
             boolean near = dx * dx + dz * dz < 3.0 * 3.0 && Math.abs(itemTarget.getY() - bubie.getY()) < 1.5;
-            if (near && bubie.getNavigation().isDone()) {
+            if (itemTarget.isInWater()) {
+                // it will not wade in after a floating drop: go to the shore it can reach it from
+                if (shoreFor != itemTarget || stateTicks % 20 == 1) {
+                    shoreFor = itemTarget;
+                    shore = shoreNear(itemTarget);
+                }
+                if (shore != null) {
+                    double sx = shore.getX() + 0.5, sz = shore.getZ() + 0.5;
+                    double sdx = sx - bubie.getX(), sdz = sz - bubie.getZ();
+                    if (bubie.getNavigation().isDone() && sdx * sdx + sdz * sdz < 3.0 * 3.0) {
+                        bubie.getMoveControl().setWantedPosition(sx, shore.getY(), sz, 1.0); // the path stops short of it
+                    } else if (stateTicks % 10 == 1) {
+                        bubie.getNavigation().moveTo(sx, shore.getY(), sz, 1.1);
+                    }
+                }
+            } else if (near && bubie.getNavigation().isDone()) {
                 // the path to an entity ends up to a block short of it: walk the last steps straight at the drop
                 bubie.getMoveControl().setWantedPosition(itemTarget.getX(), itemTarget.getY(), itemTarget.getZ(), 1.0);
             } else if (stateTicks % 10 == 1) {
