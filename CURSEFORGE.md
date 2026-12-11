@@ -5,7 +5,7 @@
 *Zero dependencies • ~0.1 ms/Bubie/tick • Minecraft 26.3 & 1.21.1 (NeoForge) + 1.20.1 (Forge)*
 *🇧🇷 [Português](#-português-brasil) • 🇪🇸 [Español](#-español)*
 
-![Seven Bubies dressed up in Edit my Bubie](https://media.forgecdn.net/attachments/2241/432/01-lineup-png.png)
+![Seven Bubies dressed up in Edit my Bubie](https://media.forgecdn.net/attachments/2376/574/bubie_lineup-png.png)
 
 Meet **Bubie**: a tiny retro CRT monitor in a hoodie that lives in your base, chops your trees, sorts your chests like a Copper Golem, builds your blueprints, opens doors behind itself — and turns into a walking equalizer when you hand it a music disc.
 
@@ -13,7 +13,7 @@ Meet **Bubie**: a tiny retro CRT monitor in a hoodie that lives in your base, ch
 
 ## 🎨 Personality & Charm First
 
-![The default Bubie up close](https://media.forgecdn.net/attachments/2241/433/02-portrait-png.png)
+![The default Bubie up close](https://media.forgecdn.net/attachments/2376/581/bubie_portrait-png.png)
 
 - **Edit my Bubie:** customize casing, hoodie and screen-glow colors, **18 eyes**, **10 mouths** **3D Outfits** (**Christmas**: Santa & Elf; **Maid**) and a **hat for every job**, with a live spinning preview. Even its menus and buttons match its casing color.
 - **Bubie the DJ:** drop any music disc (vanilla or modded) in the **DJ** tab. Its screen becomes a live **equalizer**, the song title floats over its head, the music follows it around like a walking jukebox, and nearby Bubies in *Stay* mode dance along.
@@ -23,7 +23,7 @@ Meet **Bubie**: a tiny retro CRT monitor in a hoodie that lives in your base, ch
 
 | | |
 |---|---|
-| ![The editor](https://media.forgecdn.net/attachments/2241/434/03-editor-png.png) | ![Mint Bubie in the editor](https://media.forgecdn.net/attachments/2241/439/08-editor_mint-png.png) |
+| ![Edit my Bubie](https://media.forgecdn.net/attachments/2376/577/bubie_editor_pink-png.png) | ![Show in world, from the Area tab](https://media.forgecdn.net/attachments/2376/578/bubie_menu_area-png.png) |
 
 ![At night every screen glows in its own colour](https://media.forgecdn.net/attachments/2241/435/04-lineup_night-png.png)
 
@@ -60,7 +60,7 @@ Multiple Bubies in the same area automatically split work without fighting over 
 | **Dummy** | A training dummy: takes every hit, players' too, without losing health, and logs the damage (streak, DPS, every hit) in its Job tab. |
 | **Builder** *(optional: [Base Blueprint](https://www.curseforge.com/minecraft/mc-mods/base-blueprint))* | Builds configured base blueprints block by block from its chest while showing transparent ghost blocks so you can help place too. |
 
-![A quarry with its staircase](https://media.forgecdn.net/attachments/2241/438/07-quarry-png.png)
+![A quarry with its staircase](https://media.forgecdn.net/attachments/2376/582/bubie_quarry-png.png)
 
 ---
 
@@ -74,7 +74,7 @@ Multiple Bubies in the same area automatically split work without fighting over 
 
 | | |
 |---|---|
-| ![The Job tab](https://media.forgecdn.net/attachments/2241/436/05-menu_job-png.png) | ![The Status tab](https://media.forgecdn.net/attachments/2241/437/06-menu_status-png.png) |
+| ![The Job tab](https://media.forgecdn.net/attachments/2376/579/bubie_menu_job-png.png) | ![The Status tab](https://media.forgecdn.net/attachments/2376/580/bubie_menu_status-png.png) |
 
 ---
 
