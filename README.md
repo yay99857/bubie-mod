@@ -39,7 +39,7 @@ com a Prancheta antes de entregá-la. Shift + clique com a mão vazia guarda o B
 | **Construtor** | Constrói uma Planta de Base bloco por bloco (precisa do mod Base Blueprint) |
 | **Boneco** | Boneco de treino: aguenta qualquer golpe e registra o dano |
 
-Vários Bubies na mesma área dividem o trabalho. Cada tarefa tem um chapéu próprio, que o editor pode esconder.
+Um Bubie novo não tem tarefa: ele só te segue ou fica parado até você escolher uma na aba Tarefa. Vários Bubies na mesma área dividem o trabalho. Cada tarefa tem um chapéu próprio, que o editor pode esconder.
 
 ## Itens
 | Item | Receita |
@@ -55,13 +55,17 @@ Vários Bubies na mesma área dividem o trabalho. Cada tarefa tem um chapéu pr�
 - **Drives:** a carga do Bubie fica no HD ou SSD. Tirando o drive, a carga vai junto.
 - **Chips** (4 espaços): Velocidade, Alcance, Ímã, Fundição, Eficiência e Programa. Chips iguais somam.
 - **Estação:** casa do Bubie. Carrega com FE ou redstone, guarda 27 pilhas e mostra onde estão os Bubies dela.
-- **Estação Sem Fio:** vinculada a uma Estação (Shift + clique), mostra os Bubies e o combustível dela de qualquer lugar.
+- **Estação Sem Fio:** vinculada a uma Estação (Shift + clique), mostra os Bubies e abastece a Estação (botão Abastecer) de qualquer lugar.
 
 ## Regras
 - **Energia:** um pó de redstone dá 5 minutos de trabalho, um bloco 45. Carvão não serve.
 - **Não morre:** jogadores não o machucam e, com a vida a zero, ele desliga e vira item sem perder nada.
 - Quebra blocos em nome do dono, então proteções como FTB Chunks valem para ele.
-- Usa a ferramenta do slot dele, com encantamentos, e para antes de ela quebrar.
+- Usa a ferramenta do slot dele, com encantamentos, e para antes de ela quebrar. Se houver ferramenta melhor no armazenamento para o bloco, troca sozinho.
+- **Mostrar no mundo:** no menu, a câmera voa em 3D em volta do Bubie para você escolher o baú, desenhar a área e o túnel do Minerador.
+- **Câmera do Bubie:** veja pelos olhos dele, ao vivo, no menu ou na Estação Sem Fio. **Esc** volta.
+- **Ícone 3D:** o item Bubie mostra o próprio Bubie, com cores, roupa, chapéu e ferramenta.
+- **Demo:** `/bubie demo` e depois `/bubie demo confirm` (precisa de cheats) montam uma vila de teste com um Bubie em cada tarefa. Use num mundo descartável.
 
 ## Configuração
 Servidor: `serverconfig/bubie-server.toml` (limite por jogador, energia, velocidade, tamanho da área, Estação carregar
