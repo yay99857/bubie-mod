@@ -1,160 +1,113 @@
 # Bubie
 
-**The little CRT robot in a hoodie that does your chores — and dances when you play music.**
-
-*Zero dependencies • ~0.1 ms/Bubie/tick • Minecraft 26.3 & 1.21.1 (NeoForge) + 1.20.1 (Forge)*
-*🇧🇷 [Português](#-português-brasil) • 🇪🇸 [Español](#-español)*
+Bubie is a small CRT robot in a hoodie that lives in your base and does the boring work: chopping trees, farming, digging quarries, sorting chests, guarding the door. You pick its job, draw its work area, hand it a tool and some redstone, and it gets on with it. It works in plain vanilla Minecraft, no other mods needed.
 
 ![Seven Bubies dressed up in Edit my Bubie](https://media.forgecdn.net/attachments/2376/574/bubie_lineup-png.png)
 
-Meet **Bubie**: a tiny retro CRT monitor in a hoodie that lives in your base, chops your trees, sorts your chests like a Copper Golem, builds your blueprints, opens doors behind itself — and turns into a walking equalizer when you hand it a music disc.
+Available for Minecraft 26.3 and 1.21.1 (NeoForge) and 1.20.1 (Forge).
 
----
+## Getting started
 
-## 🎨 Personality & Charm First
+1. Craft a Bubie and click the ground to switch it on.
+2. Craft the Bubie Clipboard, Shift + click a chest (or a Bubie Station), then click your Bubie. To mark an exact box, click two opposite corners first.
+3. Pick a job in the Job tab, give it a tool and a few redstone dust, and press Work.
 
-![The default Bubie up close](https://media.forgecdn.net/attachments/2376/581/bubie_portrait-png.png)
+A new Bubie has no job: it just follows you or stays put until you choose one. If you want to see everything at once, run `/bubie demo` in a world you don't mind changing (needs cheats), then `/bubie demo confirm`. It builds a small town with a Bubie at every job.
 
-- **Edit my Bubie:** customize casing, hoodie and screen-glow colors, **18 eyes**, **10 mouths** **3D Outfits** (**Christmas**: Santa & Elf; **Maid**) and a **hat for every job**, with a live spinning preview. Even its menus and buttons match its casing color.
-- **Bubie the DJ:** drop any music disc (vanilla or modded) in the **DJ** tab. Its screen becomes a live **equalizer**, the song title floats over its head, the music follows it around like a walking jukebox, and nearby Bubies in *Stay* mode dance along.
-- **Every Bubie looks like itself in your inventory:** the item is a little 3D Bubie with its own colors, outfit, job hat and tool, so you can tell them apart at a glance.
-- **Alive in your base:** holds the item it is carrying in its hands, greets you when you walk up, glances at neighboring Bubies when idle, and glows softly at night in its own screen color.
-- **Easy to find:** give it a **name** right in its menu or in *Edit my Bubie*, and hold **Alt + B** to see all your Bubies outlined in amber through walls.
+![The Job tab](https://media.forgecdn.net/attachments/2376/579/bubie_menu_job-png.png)
 
-| | |
+## Jobs
+
+Several Bubies in the same area split the work, so they don't fight over the same tree or block.
+
+| Job | What it does |
 |---|---|
-| ![Edit my Bubie](https://media.forgecdn.net/attachments/2376/577/bubie_editor_pink-png.png) | ![Show in world, from the Area tab](https://media.forgecdn.net/attachments/2376/578/bubie_menu_area-png.png) |
-
-![At night every screen glows in its own colour](https://media.forgecdn.net/attachments/2241/435/04-lineup_night-png.png)
-
----
-
-## 🏠 Built for Everyday Survival (Zero Friction)
-
-- **Never dies:** players can't hurt it, and at 0 HP it shuts down into its item with every drive, tool, chip and color intact. Runs from monsters instead of feeding them.
-- **Smart pathfinding:** opens wooden doors (and shuts them behind it), routes around fire, lava and hazards, picks the best tool in its storage for each block (axe for logs, pickaxe for stone) and swaps it in by itself, and when no path exists it digs steps, tunnels or bridges — then **fills every hole back in** afterwards.
-- **Runs on Redstone or FE — zero mods required:** feed plain redstone dust (5 min) or blocks (45 min) directly into the Bubie or its **Bubie Station**, or plug in any FE cable / pocket battery.
-- **The Bubie Station & Wireless Tracker:** charges nearby Bubies, stores loot, and shows every Bubie's face, job, status, battery, coordinates and direction — even in unloaded chunks. Link a **Wireless Station** (Shift + click) to check them — and top up the Station's redstone with the **Fuel** button — from anywhere.
-- **Show in world, in 3D:** one click and the camera flies out around your Bubie. Click a chest or Station to make it its home, **Shift + drag** to draw its work area, and roll the wheel to set how deep a Quarry or Digger goes. Miners get their branch tunnel drawn the same way.
-- **Bubie Cam:** see through your Bubie's eyes, live, from its menu or the Tracker. Press **Esc** to get back to your own eyes. No signal if it is too far away or in another dimension.
-- **No job by default:** a new Bubie just follows you or stays put until you pick a job from the pictures in its **Job** tab.
-- **Swappable Drives & Chips:** cargo lives on its **Hard Drive** (18 slots) or **SSD** (36 slots) — pop the drive out to move items between Bubies or into your pocket. Upgrade with **Speed, Range, Magnet, Smelting** and **Efficiency** chips.
-
----
-
-## 🤖 Jobs at a Glance
-
-Multiple Bubies in the same area automatically split work without fighting over the same tree or block.
-
-| Job | What Bubie does |
-|---|---|
-| **Lumberjack** | Fells whole trees (ignoring log cabins), sweeps canopy drops, and replants the same sapling. |
-| **Courier** | **Gather:** empties nearby chests, hoppers and furnace outputs into its home chest (or feeds a Builder exactly what it still needs). **Sort:** Copper Golem + Item Frame sorting — files items into matching framed chests → matching stacks → empty chests. |
-| **Farmer** | Harvests and replants crops (including modded), sugar cane, cactus, bamboo, pumpkins, melons, cocoa, nether wart and sweet berries. |
-| **Quarry** | Excavates the marked area with a neat staircase on the walls and plugs water/lava with cobblestone first. |
-| **Digger** | Clears sand, gravel, dirt and clay layer by layer with menu filters. |
-| **Miner** | Mines exposed ore veins (`c:ores`, modded ores included) or digs branch tunnels with torches. |
-| **Collector** | Picks up every dropped item in the area. |
-| **Guard** | Patrols the area, fights monsters with the weapon you give it (leaving creepers alone), collects drops and keeps watch at night. |
-| **Rancher** | The cozy one: shears ready sheep, milks cows and mooshrooms, feeds pairs so they breed (up to 12 animals nearby) and brings the wool, eggs and milk to the chest. Keeps shears, buckets, bowls and feed. |
-| **Dummy** | A training dummy: takes every hit, players' too, without losing health, and logs the damage (streak, DPS, every hit) in its Job tab. |
-| **Builder** *(optional: [Base Blueprint](https://www.curseforge.com/minecraft/mc-mods/base-blueprint))* | Builds configured base blueprints block by block from its chest while showing transparent ghost blocks so you can help place too. |
+| Lumberjack | Fells whole trees (leaves log cabins alone), picks up the canopy drops and replants the same sapling. |
+| Courier | Gather: empties nearby chests, hoppers and furnace outputs into its home chest, or feeds a Builder what it still needs. Sort: files items into framed chests, then matching stacks, then empty chests, like a Copper Golem. |
+| Farmer | Harvests and replants crops (modded ones too), sugar cane, cactus, bamboo, pumpkins, melons, cocoa, nether wart and sweet berries. |
+| Quarry | Digs out the marked area with a staircase on the walls, and plugs water and lava with cobblestone first. |
+| Digger | Clears sand, gravel, dirt and clay layer by layer, with filters in the menu. |
+| Miner | Mines exposed ore veins (anything tagged `c:ores`) or digs a branch tunnel with torches. |
+| Collector | Picks up every dropped item in the area. |
+| Guard | Patrols the area, fights monsters with the weapon you give it (leaves creepers alone) and keeps watch at night. |
+| Rancher | Shears sheep, milks cows and mooshrooms, feeds pairs so they breed (up to 12 animals nearby) and brings the wool, eggs and milk to the chest. |
+| Dummy | A training dummy. It takes every hit without losing health and logs the damage in its Job tab. |
+| Builder | Builds base blueprints block by block from its chest, with ghost blocks so you can help. Needs [Base Blueprint](https://www.curseforge.com/minecraft/mc-mods/base-blueprint). |
 
 ![A quarry with its staircase](https://media.forgecdn.net/attachments/2376/582/bubie_quarry-png.png)
 
----
+## Show in world
 
-## 📋 30-Second Quick Start
+Open the Area tab and press Show in world: the camera flies out and orbits your Bubie in 3D. Click a chest or a Station to make it the home, Shift + drag on the ground to draw the work area, and use the mouse wheel to set how deep a Quarry or Digger goes. Miners get their branch tunnel drawn the same way.
 
-1. Craft a **Bubie** and click the ground to switch it on.
-2. Craft the **Bubie Clipboard**, **Shift + click** a chest (or Bubie Station), then click your Bubie. *(Want an exact box? Click two opposite corners first.)*
-3. Pick a job from the pictures in its **Job** tab, hand it a tool + a few redstone dust, and hit **Work**. *(Or open **Area → Show in world** and do it all in 3D.)*
+![Show in world](https://media.forgecdn.net/attachments/2376/701/bubie_world-gif.gif)
 
-**Want to see everything first?** In a world you don't mind changing, run `/bubie demo` (needs cheats) and then `/bubie demo confirm`: it builds a small town with a Bubie at every job.
+## Bubie Cam
+
+Want to know what it is doing? Open the Bubie Cam from its menu or from the Tracker and you see through its eyes, live. Press Esc to go back to your own. There is no signal if it is too far away or in another dimension.
+
+![Bubie Cam](https://media.forgecdn.net/attachments/2376/711/bubie_cam-gif.gif)
+
+## It looks after itself
+
+- It can't die. Players can't hurt it, and at 0 HP it shuts down into its item with its drive, tools, chips and colors intact. It runs from monsters.
+- It opens wooden doors and closes them behind itself, walks around fire and lava, and picks the best tool in its storage for each block.
+- When there is no path it digs steps, tunnels or bridges, and fills every hole back in afterwards.
+
+## Energy and the Station
+
+Bubies run on redstone: a dust lasts 5 minutes and a block 45. You can drop it straight into the Bubie or into a Bubie Station, or connect any FE cable or battery.
+
+The Station charges nearby Bubies and stores loot (27 stacks). The Wireless Tracker shows every Bubie's face, job, status, battery, coordinates and direction, even in unloaded chunks. Shift + click a Wireless Station with it and you can also top up the Station's redstone with the Fuel button from anywhere.
+
+## Drives and chips
+
+Cargo is stored on a removable Hard Drive (18 slots) or SSD (36 slots). Pull the drive out to move items between Bubies or into your pocket. Chips go in four slots: Speed, Range, Magnet, Smelting and Efficiency. Servers can require a chip for the advanced jobs with `advancedJobsNeedChip` in `serverconfig/bubie-server.toml`.
+
+## Edit my Bubie
+
+Change the casing, hoodie and screen-glow colors, pick from 18 eyes and 10 mouths, add a 3D outfit (Santa, Elf or Maid) and a hat for every job, and give it a name. The inventory item is a little 3D copy of that exact Bubie.
 
 | | |
 |---|---|
-| ![The Job tab](https://media.forgecdn.net/attachments/2376/579/bubie_menu_job-png.png) | ![The Status tab](https://media.forgecdn.net/attachments/2376/580/bubie_menu_status-png.png) |
+| ![Edit my Bubie](https://media.forgecdn.net/attachments/2376/577/bubie_editor_pink-png.png) | ![The Area tab](https://media.forgecdn.net/attachments/2376/578/bubie_menu_area-png.png) |
 
----
+Drop any music disc in the DJ tab and its screen turns into an equalizer, the song follows it around, and nearby Bubies in Stay mode dance along. Hold Alt + B to see all your Bubies through walls.
 
-## 🔌 Lightweight & Modpack-Ready
+![At night every screen glows in its own color](https://media.forgecdn.net/attachments/2241/435/04-lineup_night-png.png)
 
-- **Tested server performance:** ~0.1 ms per Bubie per tick (~1 ms/tick for 10 active Bubies — 2% of a 50 ms server tick).
-- **Zero required dependencies:** 100% standalone in vanilla Minecraft.
-- **Plays nicely with big packs:** works with **Sophisticated Storage**, **Functional Storage**, **Create** vaults, **Mekanism** bins, **AE2** (Storage Bus), FE cables (**Voltaic Dynamics**, Mekanism, Powah, Flux Networks, Pipez), **Farmer's Delight**, **Mystical Agriculture**, **Jade**, **JEI/EMI**.
-- **Multiplayer-safe:** breaks blocks as its owner (**FTB Chunks** respected), **FTB Teams** teammates can command it, immune to mob capturers and fake-player attacks. Optional `advancedJobsNeedChip` progression gate in `serverconfig/bubie-server.toml`.
-- Want a full modpack built around Bubie? Try **[Bubie Pack](https://www.curseforge.com/minecraft/modpacks/bubie-pack)**!
+## Compatibility
 
-## 📦 Versions
+No dependencies. It also works with Sophisticated Storage, Functional Storage, Create vaults, Mekanism bins, AE2 (Storage Bus), FE cables (Voltaic Dynamics, Mekanism, Powah, Flux Networks, Pipez), Farmer's Delight, Mystical Agriculture, Jade, JEI and EMI.
 
-| Minecraft | Loader | Bubie | Notes |
-|---|---|---|---|
-| **26.3** | NeoForge | 2.6.1 | Latest MC |
-| **1.21.1** | NeoForge | 2.6.1 | Main version (Bubie Pack) |
-| **1.20.1** | Forge | 2.6.1 | Same features |
+On servers, Bubies break blocks as their owner, so FTB Chunks claims are respected, and FTB Teams teammates can command them.
 
----
+For a full modpack built around Bubie, see [Bubie Pack](https://www.curseforge.com/minecraft/modpacks/bubie-pack).
 
-## 🇧🇷 Português (Brasil)
+| Minecraft | Loader | Bubie |
+|---|---|---|
+| 26.3 | NeoForge | 2.6.1 |
+| 1.21.1 | NeoForge | 2.6.1 |
+| 1.20.1 | Forge | 2.6.1 |
 
-**O robozinho de tela CRT e moletom que faz o trabalho chato — e dança quando você coloca música.**
+Found a bug or have an idea? Open an issue on [GitHub](https://github.com/yay99857/bubie-mod/issues).
 
-*Zero dependências • ~0,1 ms/Bubie/tick • Minecraft 26.3 e 1.21.1 (NeoForge) + 1.20.1 (Forge)*
+## Português (Brasil)
 
-### 🎨 Personalidade em primeiro lugar
-- **Editar meu Bubie:** escolha cores do casco, moletom e luz da tela, **18 olhos**, **10 bocas** **roupas 3D** (**Natal**: Papai Noel e Elfo; **Maid**) e um **chapéu para cada tarefa**. Os menus e botões acompanham a cor do casco dele.
-- **Bubie DJ:** coloque qualquer disco de música na aba **DJ**. A tela vira um **equalizador**, o nome da música flutua sobre a cabeça, o som acompanha o Bubie andando e os Bubies em modo *Ficar* por perto dançam junto.
-- **Vivo na sua base:** mostra na mão o item que está carregando, cumprimenta o dono, olha para outros Bubies quando ocioso e brilha à noite na cor da própria tela.
-- **Cada Bubie com a sua cara no inventário:** o item é um Bubie 3D com as cores, a roupa, o chapéu e a ferramenta dele.
-- **Fácil de achar:** dê um **nome** no menu ou no editor e segure **Alt + B** para ver seus Bubies através das paredes.
+O Bubie é um robozinho de tela CRT e moletom que faz o trabalho chato da sua base: corta árvores, planta, escava, organiza baús e vigia a porta. Funciona no Minecraft puro, sem outros mods.
 
-### 🏠 Conveniência sem dor de cabeça
-- **Nunca morre:** jogadores não o machucam e, ao chegar a 0 de vida, desliga e vira item sem perder nada (disco, ferramenta, chips e visual).
-- **IA esperta:** abre portas de madeira (e fecha atrás de si), desvia de fogo/lava/perigos, escolhe sozinho a melhor ferramenta do armazenamento para cada bloco e, se não houver caminho, cava degraus, túneis ou pontes — **tapando tudo depois**.
-- **100% standalone (sem precisar de outros mods):** funciona com redstone direto (no Bubie ou na **Estação do Bubie**) ou com qualquer cabo de FE.
-- **Estação e Rastreador Sem Fio:** carrega, guarda itens e mostra cara, tarefa, bateria, coordenadas e direção de cada Bubie — mesmo em chunks descarregados.
-- **Mostrar no mundo, em 3D:** um clique e a câmera voa em volta do Bubie. Clique num baú ou Estação para ser a casa dele, **Shift + arrastar** desenha a área de trabalho e a rodinha escolhe a profundidade da Pedreira ou do Escavador. O túnel do Minerador também se desenha assim.
-- **Câmera do Bubie:** veja pelos olhos dele, ao vivo, no menu ou no Rastreador. **Esc** volta para os seus olhos.
-- **Sem tarefa por padrão:** o Bubie novo só te segue ou fica parado até você escolher uma tarefa na aba **Tarefa**.
-- **Discos e Chips:** tudo fica salvo no **HD** (18 espaços) ou **SSD** (36 espaços) removível. 4 espaços de chips: Velocidade, Alcance, Ímã, Fundição e Eficiência.
+Crie o Bubie e clique no chão. Com a Prancheta, Shift + clique num baú ou Estação e clique no Bubie. Escolha a tarefa na aba Tarefa, dê uma ferramenta e redstone, e clique em Trabalhar. O Bubie novo não tem tarefa até você escolher uma.
 
-### 🤖 Tarefas (Jobs)
+Em Mostrar no mundo a câmera voa em volta dele em 3D e você desenha a área de trabalho. A Câmera do Bubie deixa você ver pelos olhos dele, ao vivo. Ele nunca morre (desliga e vira item sem perder nada), abre portas, desvia de lava e tapa os buracos que cava. Para ver tudo, use `/bubie demo` (precisa de cheats) e depois `/bubie demo confirm`.
 
-| Tarefa | O que o Bubie faz |
-|---|---|
-| **Lenhador** | Derruba árvores inteiras (sem mexer em casas de madeira), junta sobras da copa e replanta a mesma muda. |
-| **Entregador (Courier)** | **Coletar:** esvazia baús, funis e fornalhas da área no baú dele (ou abastece um Construtor). **Organizar (Sort):** triagem estilo Copper Golem + Moldura (Item Frame) → baú com item igual → baú vazio. |
-| **Fazendeiro** | Colhe e replanta lavouras (inclusive de outros mods), cana, cacto, bambu, abóbora, melancia, cacau, fungo do Nether e bagas doces. |
-| **Pedreira** | Escava a área deixando escada nas paredes e tampa água/lava com pedregulho antes. |
-| **Escavador** | Limpa areia, cascalho, terra e argila camada por camada com filtros no menu. |
-| **Minerador** | Minera veios expostos (`c:ores`, incluindo minérios de mods) ou cava túneis com tochas. |
-| **Coletor** | Recolhe todos os itens caídos no chão da área. |
-| **Guarda** | Patrulha a área, enfrenta monstros com a arma que você der (deixa creepers em paz), pega drops e vigia à noite. |
-| **Pecuarista** | O aconchegante: tosquia ovelhas prontas, ordenha vacas e coguvacas, alimenta casais para reproduzir (até 12 animais por perto) e leva lã, ovos e leite para o baú. Guarda tesoura, baldes, tigelas e ração. |
-| **Boneco** | Boneco de treino: aguenta qualquer golpe, até de jogadores, sem perder vida, e registra o dano (sequência, DPS, cada golpe) na aba Tarefa. |
-| **Construtor** *(opcional: [Base Blueprint](https://www.curseforge.com/minecraft/mc-mods/base-blueprint))* | Levanta bases inteiras bloco por bloco usando o baú, com blocos fantasma para você ajudar. |
+Tarefas: Lenhador, Entregador, Fazendeiro, Pedreira, Escavador, Minerador, Coletor, Guarda, Pecuarista, Boneco e Construtor (opcional, com Base Blueprint). Tem também Bubie DJ: coloque um disco na aba DJ e a tela vira um equalizador.
 
-**Quer ver tudo antes?** Num mundo que você pode alterar, use `/bubie demo` (precisa de cheats) e depois `/bubie demo confirm`: ele monta uma vila com um Bubie em cada tarefa.
+## Español
 
-**Como começar em 30 segundos:** crie o **Bubie** e clique no chão → com a **Prancheta do Bubie**, Shift + clique num baú/Estação e clique no Bubie → escolha a tarefa, dê uma ferramenta + redstone e clique em **Trabalhar**.
+Bubie es un pequeño robot CRT con sudadera que hace las tareas aburridas de tu base: tala árboles, cultiva, excava, ordena cofres y vigila la puerta. Funciona en Minecraft vanilla, sin otros mods.
 
-Compatível com **Sophisticated Storage**, **Functional Storage**, **Create**, **Mekanism**, **AE2**, **FTB Chunks/Teams**, **Jade** e **JEI/EMI**. Quer um modpack pronto focado no Bubie? Experimente o **[Bubie Pack](https://www.curseforge.com/minecraft/modpacks/bubie-pack)**!
+Crea el Bubie y haz clic en el suelo. Con el Portapapeles, Shift + clic en un cofre o Estación y clic en el Bubie. Elige el trabajo en la pestaña Trabajo, dale una herramienta y redstone, y pulsa Trabajar. Un Bubie nuevo no tiene trabajo hasta que elijas uno.
 
----
+Mostrar en el mundo hace volar la cámara alrededor del Bubie en 3D para dibujar su área. La Cámara del Bubie te deja mirar a través de sus ojos, en directo. Nunca muere (se apaga como ítem sin perder nada), abre puertas, esquiva la lava y rellena los huecos que cava. Para verlo todo, usa `/bubie demo` (necesita cheats) y luego `/bubie demo confirm`.
 
-## 🇪🇸 Español
-
-**El pequeño robot CRT con sudadera que hace las tareas aburridas — y baila cuando pones música.**
-
-*Sin dependencias • ~0,1 ms/Bubie/tick • Minecraft 26.3 y 1.21.1 (NeoForge) + 1.20.1 (Forge)*
-
-- **Personalízalo:** colores de carcasa, sudadera y luz de pantalla, **18 ojos**, **10 bocas**, **trajes 3D** (Navidad: Santa y Elfo; **Maid**: vestido negro con delantal), un sombrero para cada trabajo y nombre propio. Mantén **Alt + B** para ver a tus Bubies a través de las paredes.
-- **Bubie DJ:** coloca cualquier disco musical en la pestaña **DJ** — su pantalla se convierte en un ecualizador, la música lo sigue al caminar y los Bubies cercanos en modo *Quieto* bailan con él.
-- **Autónomo y seguro:** nunca muere (se apaga como ítem sin perder nada), abre y cierra puertas de madera, esquiva fuego y lava, cambia herramientas desgastadas en su cofre, cava su propio camino y rellena los huecos después. Funciona solo con redstone o con cualquier cable de FE.
-- **11 trabajos:** **Leñador**, **Mensajero** (*Recoger* o *Ordenar* estilo Copper Golem con Marcos), **Granjero**, **Ganadero** (esquila, ordeña y cría), **Cantera**, **Excavador**, **Minero**, **Recolector**, **Guardia**, **Muñeco** (muñeco de entrenamiento que registra el daño) y **Constructor** (opcional con [Base Blueprint](https://www.curseforge.com/minecraft/mc-mods/base-blueprint)).
-- **Cámara del Bubie:** mira a través de sus ojos, en directo, desde su menú o el Rastreador; **Esc** vuelve a tus ojos. Sin trabajo por defecto: un Bubie nuevo solo te sigue hasta que elijas uno. Prueba `/bubie demo` (necesita cheats).
-- **Mostrar en el mundo, en 3D:** la cámara vuela alrededor del Bubie; haz clic en un cofre o Estación, **Shift + arrastrar** para dibujar su área y la rueda para la profundidad de la Cantera o el Excavador.
-- **Compañero:** en modo *Seguir* deja antorchas en la oscuridad y, con el botón **Entregar en la Estación**, va solo a descargar y vuelve.
-
-MIT license.
+Trabajos: Leñador, Mensajero, Granjero, Cantera, Excavador, Minero, Recolector, Guardia, Ganadero, Muñeco y Constructor (opcional, con Base Blueprint). También hay Bubie DJ: pon un disco en la pestaña DJ y su pantalla se vuelve un ecualizador.
