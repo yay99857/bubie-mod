@@ -2,8 +2,8 @@
 
 # Bubie
 
-O Bubie é um robozinho ajudante (tela CRT creme, moletom preto). Ele segue você, carrega itens e, com uma tarefa,
-trabalha sozinho e guarda tudo num baú. Não depende de nenhum outro mod.
+Bubie is a little helper robot (cream CRT screen, black hoodie). It follows you, carries items and, once given a job,
+works on its own and stores everything in a chest. It does not depend on any other mod.
 
 | Branch | Minecraft | Loader |
 |---|---|---|
@@ -13,75 +13,75 @@ trabalha sozinho e guarda tudo num baú. Não depende de nenhum outro mod.
 
 | | |
 |---|---|
-| ![Três Bubies](docs/screenshots/portrait.png) | ![Pedreira com escada](docs/screenshots/quarry.png) |
-| ![Editor](docs/screenshots/editor.png) | ![Menu: tarefa](docs/screenshots/menu_job.png) |
+| ![Three Bubies](docs/screenshots/portrait.png) | ![Quarry with a staircase](docs/screenshots/quarry.png) |
+| ![Editor](docs/screenshots/editor.png) | ![Menu: job](docs/screenshots/menu_job.png) |
 
-## Como começar
-1. Crie um **Bubie** e clique no chão para ligar. Ele passa a ser seu.
-2. Com a **Prancheta do Bubie**, dê Shift + clique num baú (ou numa Estação) e depois clique no Bubie.
-3. No menu do Bubie (clique direito), escolha a tarefa, dê uma ferramenta e redstone e clique em **Trabalhar**.
+## Getting started
+1. Craft a **Bubie** and click the ground to switch it on. It is now yours.
+2. With the **Bubie Clipboard**, Shift + click a chest (or a Station), then click the Bubie.
+3. In the Bubie's menu (right-click), pick the job, give it a tool and redstone, and click **Work**.
 
-Sem área marcada, ele trabalha num raio em volta do baú (ajustável no menu). Para uma área exata, clique em dois cantos
-com a Prancheta antes de entregá-la. Shift + clique com a mão vazia guarda o Bubie no inventário com tudo o que ele tem.
+With no area marked, it works within a radius around the chest (adjustable in the menu). For an exact area, click two corners
+with the Clipboard before handing it over. Shift + click with an empty hand puts the Bubie in your inventory with everything it carries.
 
-## Tarefas
-| Tarefa | O que faz |
+## Jobs
+| Job | What it does |
 |---|---|
-| **Lenhador** | Derruba árvores inteiras e replanta a muda. Não mexe em casas |
-| **Escavador** | Areia, cascalho, terra e argila, em camadas |
-| **Pedreira** | Escava a área deixando uma escada nas paredes. Tampa água e lava antes |
-| **Fazendeiro** | Colhe e replanta plantações, cana, cacto, abóbora, melancia e outras |
-| **Pecuarista** | Tosquia ovelhas, ordenha vacas, alimenta casais para reproduzir |
-| **Minerador** | Veios de minério expostos ou túneis com ramificações (tag `c:ores`) |
-| **Coletor** | Junta os itens do chão na área |
-| **Guarda** | Enfrenta monstros com a arma que você der (deixa creepers em paz) |
-| **Entregador** | Recolhe itens de baús e fornalhas, ou organiza baús com Molduras |
-| **Construtor** | Constrói uma Planta de Base bloco por bloco (precisa do mod Base Blueprint) |
-| **Boneco** | Boneco de treino: aguenta qualquer golpe e registra o dano |
+| **Lumberjack** | Fells whole trees and replants the sapling. Leaves houses alone |
+| **Digger** | Sand, gravel, dirt and clay, layer by layer |
+| **Quarry** | Digs out the area, leaving a staircase along the walls. Seals off water and lava first |
+| **Farmer** | Harvests and replants crops, sugar cane, cactus, pumpkins, melons and more |
+| **Rancher** | Shears sheep, milks cows, feeds pairs so they breed |
+| **Miner** | Exposed ore veins, or branching tunnels (tag `c:ores`) |
+| **Collector** | Gathers dropped items in the area |
+| **Guard** | Fights monsters with the weapon you give it (leaves creepers alone) |
+| **Courier** | Collects items from chests and furnaces, or sorts chests using Item Frames |
+| **Builder** | Builds a Base Blueprint block by block (needs the Base Blueprint mod) |
+| **Dummy** | Training dummy: takes any hit and logs the damage |
 
-Um Bubie novo não tem tarefa: ele só te segue ou fica parado até você escolher uma na aba Tarefa. Vários Bubies na mesma área dividem o trabalho. Cada tarefa tem um chapéu próprio, que o editor pode esconder.
+A new Bubie has no job: it just follows you or stays put until you pick one in the Job tab. Several Bubies in the same area share the work. Each job has its own hat, which the editor can hide.
 
-## Itens
-| Item | Receita |
+## Items
+| Item | Recipe |
 |---|---|
-| **Bubie** | cobre, vidraça, cobre / cobre, HD vazio, cobre / redstone, lã preta, redstone |
-| **HD** (18 espaços) | ferro, redstone, ferro / redstone, ouro, redstone / ferro, redstone, ferro |
-| **SSD** (36 espaços) | quartzo, ouro, quartzo / redstone, diamante, redstone / quartzo, ouro, quartzo |
-| **Prancheta do Bubie** | _, redstone, _ / papel, graveto, papel / papel, papel, papel |
-| **Estação do Bubie** | cobre, vidraça, cobre / redstone, baú, redstone / ferro, ferro, ferro |
-| **Estação Sem Fio** | _, tocha de redstone, _ / cobre, vidraça, cobre / cobre, bússola, cobre |
-| **Chips** | pepitas de ouro e redstone em volta de: açúcar (velocidade), bússola (alcance), funil (ímã), alto-forno (fundição), bloco de cobre (eficiência), diamante (programa) |
+| **Bubie** | copper, glass pane, copper / copper, empty Hard Drive, copper / redstone, black wool, redstone |
+| **Hard Drive** (18 slots) | iron, redstone, iron / redstone, gold, redstone / iron, redstone, iron |
+| **Solid-State Drive** (36 slots) | quartz, gold, quartz / redstone, diamond, redstone / quartz, gold, quartz |
+| **Bubie Clipboard** | _, redstone, _ / paper, stick, paper / paper, paper, paper |
+| **Bubie Station** | copper, glass pane, copper / redstone, chest, redstone / iron, iron, iron |
+| **Wireless Station** | _, redstone torch, _ / copper, glass pane, copper / copper, compass, copper |
+| **Chips** | gold nuggets and redstone around: sugar (speed), compass (range), hopper (magnet), blast furnace (smelting), block of copper (efficiency), diamond (program) |
 
-- **Drives:** a carga do Bubie fica no HD ou SSD. Tirando o drive, a carga vai junto.
-- **Chips** (4 espaços): Velocidade, Alcance, Ímã, Fundição, Eficiência e Programa. Chips iguais somam.
-- **Estação:** casa do Bubie. Carrega com FE ou redstone, guarda 27 pilhas e mostra onde estão os Bubies dela.
-- **Estação Sem Fio:** vinculada a uma Estação (Shift + clique), mostra os Bubies e abastece a Estação (botão Abastecer) de qualquer lugar.
+- **Drives:** the Bubie's cargo lives on the Hard Drive or Solid-State Drive. Take the drive out and the cargo goes with it.
+- **Chips** (4 slots): Speed, Range, Magnet, Smelting, Efficiency and Program. Identical chips stack.
+- **Station:** the Bubie's home. Charges with FE or redstone, stores 27 stacks and shows where its Bubies are.
+- **Wireless Station:** linked to a Station (Shift + click), it shows the Bubies and refuels the Station (Fuel button) from anywhere.
 
-## Regras
-- **Energia:** um pó de redstone dá 5 minutos de trabalho, um bloco 45. Carvão não serve.
-- **Não morre:** jogadores não o machucam e, com a vida a zero, ele desliga e vira item sem perder nada.
-- Quebra blocos em nome do dono, então proteções como FTB Chunks valem para ele.
-- Usa a ferramenta do slot dele, com encantamentos, e para antes de ela quebrar. Se houver ferramenta melhor no armazenamento para o bloco, troca sozinho.
-- **Mostrar no mundo:** no menu, a câmera voa em 3D em volta do Bubie para você escolher o baú, desenhar a área e o túnel do Minerador.
-- **Câmera do Bubie:** veja pelos olhos dele, ao vivo, no menu ou na Estação Sem Fio. **Esc** volta.
-- **Ícone 3D:** o item Bubie mostra o próprio Bubie, com cores, roupa, chapéu e ferramenta.
-- **Demo:** `/bubie demo` e depois `/bubie demo confirm` (precisa de cheats) montam uma vila de teste com um Bubie em cada tarefa. Use num mundo descartável.
+## Rules
+- **Energy:** one redstone dust gives 5 minutes of work, a block gives 45. Coal does not work.
+- **It doesn't die:** players can't hurt it, and when its health hits zero it switches off and turns into an item without losing anything.
+- It breaks blocks on its owner's behalf, so protections such as FTB Chunks apply to it.
+- It uses the tool in its own slot, enchantments included, and stops before the tool breaks. If storage holds a better tool for the block, it swaps on its own.
+- **Show in world:** from the menu, the camera flies in 3D around the Bubie so you can pick the chest and draw the area and the Miner's tunnel.
+- **Bubie camera:** see through its eyes, live, in the menu or on the Wireless Station. **Esc** goes back.
+- **3D icon:** the Bubie item shows the Bubie itself, with its colours, outfit, hat and tool.
+- **Demo:** `/bubie demo` followed by `/bubie demo confirm` (needs cheats) builds a test village with one Bubie on each job. Use it in a throwaway world.
 
-## Configuração
-Servidor: `serverconfig/bubie-server.toml` (limite por jogador, energia, velocidade, tamanho da área, Estação carregar
-chunks, `advancedJobsNeedChip` e outras). Cliente: `config/bubie-client.toml`.
+## Configuration
+Server: `serverconfig/bubie-server.toml` (per-player limit, energy, speed, area size, Station chunk loading,
+`advancedJobsNeedChip` and more). Client: `config/bubie-client.toml`.
 
-## Desenvolvimento
-| Comando | O que faz |
+## Development
+| Command | What it does |
 |---|---|
-| `./gradlew build` | Gera `build/libs/bubie-<versão>.jar` |
-| `./gradlew runClient` | Abre o jogo com o mod |
-| `./gradlew runGameTestServer` | Roda os GameTests |
-| `tools/prepare-pack-test.sh` e `./gradlew runPackGameTest` | Os mesmos testes com os mods do Bubie Pack |
-| `python tools/gen_textures.py` | Gera as texturas |
+| `./gradlew build` | Builds `build/libs/bubie-<version>.jar` |
+| `./gradlew runClient` | Launches the game with the mod |
+| `./gradlew runGameTestServer` | Runs the GameTests |
+| `tools/prepare-pack-test.sh` and `./gradlew runPackGameTest` | The same tests with the Bubie Pack mods |
+| `python tools/gen_textures.py` | Generates the textures |
 
-Regras do código, branches e ciclo de versões: [CONTRIBUTING.md](CONTRIBUTING.md). Aparência e paleta:
-[docs/DESIGN.md](docs/DESIGN.md). Bugs e sugestões: [issues](https://github.com/yay99857/bubie-mod/issues).
+Code rules, branches and release cycle: [CONTRIBUTING.md](CONTRIBUTING.md). Look and palette:
+[docs/DESIGN.md](docs/DESIGN.md). Bugs and suggestions: [issues](https://github.com/yay99857/bubie-mod/issues).
 
-## Licença
+## License
 [MIT](LICENSE).
