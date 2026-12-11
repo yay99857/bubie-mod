@@ -13,6 +13,15 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// DEV ONLY code (screenshot and logo directors). It is on the run configurations' classpath through the mod's source
+// sets below, but never in the jar: `jar` packs sourceSets.main only.
+sourceSets {
+    dev {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
 neoForge {
     version = project.neo_version
 
@@ -31,7 +40,7 @@ neoForge {
             programArgument '--nogui'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
-        // ./gradlew runShots : DEV ONLY, builds scenes with Bubies at work and saves screenshots (client/ShotDirector)
+        // ./gradlew runShots : DEV ONLY, builds scenes with Bubies at work and saves screenshots (src/dev: ShotDirector)
         shots {
             client()
             systemProperty 'bubie.shots', 'true'
@@ -51,7 +60,7 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             jvmArgument '-Xmx4G'
         }
-        // ./gradlew runLogos : DEV ONLY, renders the 3D logo squares (client/LogoScreen); then python tools/crop_logos.py
+        // ./gradlew runLogos : DEV ONLY, renders the 3D logo squares (src/dev: LogoScreen); then python tools/crop_logos.py
         logos {
             client()
             systemProperty 'bubie.logos', 'true'
@@ -69,6 +78,7 @@ neoForge {
     mods {
         "${project.mod_id}" {
             sourceSet(sourceSets.main)
+            sourceSet(sourceSets.dev)
         }
     }
 }
