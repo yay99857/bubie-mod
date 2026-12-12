@@ -90,7 +90,7 @@ For a full modpack built around Bubie, see [Bubie Pack](https://www.curseforge.c
 | 1.21.1 | NeoForge | 2.6.1 |
 | 1.20.1 | Forge | 2.6.1 |
 
-Found a bug or have an idea? Open an issue on [GitHub](https://github.com/yay99857/bubie-mod/issues).
+Found a bug or have an idea? Open an issue on [GitHub](https://github.com/senna1147/bubie-mod/issues).
 
 ## Português (Brasil)
 
