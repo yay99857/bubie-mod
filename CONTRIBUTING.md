@@ -1,6 +1,6 @@
 # Contribuindo com o Bubie
 
-Bugs e sugestões vão nas [issues](https://github.com/yay99857/bubie-mod/issues). Pull requests são bem-vindos; para
+Bugs e sugestões vão nas [issues](https://github.com/senna1147/bubie-mod/issues). Pull requests são bem-vindos; para
 mudanças grandes, abra uma issue antes para combinar o caminho.
 
 ## Branches

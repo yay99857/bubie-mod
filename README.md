@@ -81,7 +81,7 @@ Server: `serverconfig/bubie-server.toml` (per-player limit, energy, speed, area 
 | `python tools/gen_textures.py` | Generates the textures |
 
 Code rules, branches and release cycle: [CONTRIBUTING.md](CONTRIBUTING.md). Look and palette:
-[docs/DESIGN.md](docs/DESIGN.md). Bugs and suggestions: [issues](https://github.com/yay99857/bubie-mod/issues).
+[docs/DESIGN.md](docs/DESIGN.md). Bugs and suggestions: [issues](https://github.com/senna1147/bubie-mod/issues).
 
 ## License
 [MIT](LICENSE).
